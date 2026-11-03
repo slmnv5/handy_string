@@ -1,30 +1,29 @@
 # handy_string - single header C library for strings
 
-It implements strings using "fat string pointers" holding pointer to a buffer, size, capacity. 
+It implements strings using "Fat Pointer String" holding pointer to a buffer, size, capacity. 
 
-### Fat Pointers for Strings in C
+### Fat Pointer Strings
 
-Standard C strings (`char*`) are **thin pointers**. They only store the memory address of the first character and rely on a null terminator (`'\0'`) to mark the end of the string. This design frequently leads to safety issues and performance bottlenecks.
+Standard C strings (`char*`) store only memory address of the first character and rely on `\0` byte to mark the end of the string. This design frequently leads to safety issues and performance bottlenecks.
 
-A **fat pointer** pattern wraps the raw string memory address with its metadata (such as length or capacity) inside a unified structure.
+A fat pointer string pattern wraps the string memory address with its metadata (length, capacity) inside a structure.
 
-### Thin vs. Fat Pointers
-
-| Feature | Standard C String (`char*`) | Fat Pointer String (`FatString`) |
+### Standard C String vs. Fat Pointer String
+| Feature | Standard C String (`char*`) | Fat Pointer String |
 | :--- | :--- | :--- |
-| **Length Retrieval** | O(N) — Must scan sequentially via `strlen`. | **O(1) — Kept as metadata.** |
-| **Slicing / Substrings** | Requires allocating new memory or destructively mutating the string with `\0`. | **O(1) — Adjust the pointer and length variables without touching memory.** |
-| **Safety** | High risk of buffer overflows and out-of-bounds reads. | **High safety — Functions can cross-reference `len` before reading memory.** |
-| **Binary Data** | Impossible. Null bytes truncate the string early. | **Supported. Explicit length overrides the need for null bytes.** |
+| **Length Retrieval** | **O(N)** Must scan sequentially via `strlen`. | **O(1)** Kept as metadata. |
+| **Slicing / Substrings** | **Hard.** Requires allocating new memory or mutating the string with `\0`. | **Easy.** Adjust the pointer and length without touching memory. |
+| **Safety** | **Low.** Risk of buffer overflows and out-of-bounds reads. | **High.** Functions check length before touching memory. |
+| **Binary Data** | **No.** Byte `\0` truncates the string early. | **Yes.** Byte `\0` is a normal charcter. |
 
 
-### 🧪 Running Test Cases
+### Running Test Cases
 
 Script test.sh compiles and runs unit tests. File test.c has example of how to use the library.
 
-### 📦 How to Link Your Application
+### How to Link Your Application
 
-Include header handy_string.h and handy_string.c (optional) in your project. 
+Include header handy_string.h and handy_string.c in your project. 
 To see examples refer to unit tests.
 
 

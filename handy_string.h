@@ -7,36 +7,35 @@
 #include <string.h>
 
 /**
-
-* A read-only, non-owning reference to a string slice.
-* Its lifetime depends entirely on the backing string memory.
-*/
+ * A read-only reference to a string slice.
+ * Memory belongs to an external owner.
+ */
 typedef struct {
   const char *data;
   size_t len;
 } str_view_t;
 
 /**
-
-* A mutable string buffer that owns or manages a fixed-size or pre-allocated array.
-*/
+ * A mutable string buffer of fixed size.
+ * Memory belongs to this struct.
+ */
 typedef struct {
   char *data;
   size_t len;
   size_t capacity;
 } str_buf_t;
 
-#define STR_VIEW_T(lit) ((str_view_t){.data = (lit), .len = sizeof(lit) - 1})
+#define STR_VIEW(literal) ((str_view_t){.data = (literal), .len = sizeof(literal) - 1})
 
 #define STR_VIEW_EMPTY ((str_view_t){.data = NULL, .len = 0})
 
-#define STR_BUF_T(size) ((str_buf_t){.data = (char[size]){0}, .len = 0, .capacity = size})
+#define STR_BUF(size) ((str_buf_t){.data = (char[size]){0}, .len = 0, .capacity = size})
 
 /**
 
-* Safely creates a str_view_t from a raw C string using a bounded scan to avoid crashes.
+* Creates a str_view_t from C-string. Scans only first `max_scan` characters.
 */
-str_view_t str_view_from_cstr(const char *c_str, size_t max_scan);
+str_view_t str_view(const char *c_str, size_t max_scan);
 
 /**
  * Comparator function.
@@ -45,7 +44,7 @@ int compare_str_view(str_view_t a, str_view_t b);
 
 /**
 
-* Finds the first occurrence of a needle view inside a haystack view.
+* Finds the first occurrence of a needle view in a haystack view.
 * @return A new str_view_t pointing to the match, or an empty view if not found.
 */
 str_view_t str_view_find(str_view_t haystack, str_view_t needle);
@@ -67,13 +66,12 @@ str_view_t str_view_between(str_view_t src, str_view_t m1, str_view_t m2);
 
 * Converts all alphabetic characters in the mutable string buffer to uppercase.
 */
-void str_buf_to_upper_case(str_buf_t *str);
+void str_buf_to_upper(str_buf_t *str);
 
 /**
-
-* Trims leading and trailing whitespace from a view without modifying original memory.
-* @return A new str_view_t representing the stripped slice.
-*/
+ * Trims leading and trailing whitespace from a view without modifying original memory.
+ * @return A new str_view_t representing the stripped slice.
+ */
 str_view_t str_view_strip(str_view_t view);
 
 /**
@@ -84,20 +82,17 @@ str_view_t str_view_strip(str_view_t view);
 bool str_buf_append(str_buf_t *dest, str_view_t src);
 
 /**
+ * Splits a string view into an array of string views using a delimiter view.
+ * @param arr Pointer to an array of str_view_t to fill.
  * Return count of string views in array. -1 if error (e.g., invalid list pointer).
  */
 int str_view_array_fill(str_view_t *arr, size_t arr_size, str_view_t input, str_view_t delim);
-
-/**
- * Returns true if equal.
- */
-bool str_view_eq_cstr(str_view_t view, const char *cstr);
 
 #endif // HANDY_STRING_H
 
 #ifdef HANDY_STRING_IMPLEMENTATION
 
-str_view_t str_view_from_cstr(const char *c_str, size_t max_scan) {
+str_view_t str_view(const char *c_str, size_t max_scan) {
   if (!c_str) return (str_view_t){.data = NULL, .len = 0};
   size_t l = 0;
   while (l < max_scan && c_str[l] != '\0') {
@@ -167,7 +162,7 @@ str_view_t str_view_between(str_view_t src, str_view_t m1, str_view_t m2) {
   return (str_view_t){.data = start, .len = inner_len};
 }
 
-void str_buf_to_upper_case(str_buf_t *str) {
+void str_buf_to_upper(str_buf_t *str) {
   if (!str || !str->data) return;
   for (size_t i = 0; i < str->len; i++) {
     str->data[i] = (char)toupper((unsigned char)str->data[i]);
@@ -251,18 +246,6 @@ int str_view_array_fill(str_view_t *arr, size_t arr_size, str_view_t input, str_
   }
 
   return count;
-}
-
-bool str_view_eq_cstr(str_view_t view, const char *cstr) {
-  if (cstr == NULL) {
-    return false;
-  }
-
-  if (view.len != strlen(cstr)) {
-    return false;
-  }
-
-  return memcmp(view.data, cstr, view.len) == 0;
 }
 
 #endif // HANDY_STRING_IMPLEMENTATION
