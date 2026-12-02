@@ -5,9 +5,6 @@ static void report(const char *test_name, bool condition) {
 }
 
 int main(void) {
-  // -------------------------------------------------------------
-  // TEST SECTION 1: STRVIEW CREATION & UTILITIES
-  // -------------------------------------------------------------
   printf("--- 1. Testing str_view_t Creation ---\n");
 
   // Macro tests
@@ -15,22 +12,18 @@ int main(void) {
   report("STR_VIEW length test", v_lit.len == 11);
   report("STR_VIEW data match test", memcmp(v_lit.data, "Hello World", 11) == 0);
 
-  // Bounded raw C string scanning
   const char raw_string[] = "Test String";
   str_view_t v_cstr1 = str_view(raw_string, 50);
   report("str_view length test", v_cstr1.len == 11);
 
-  const char unterminated_payload[] = {'A', 'B', 'C', 'D'};
-  str_view_t v_cstr2 = str_view(unterminated_payload, 4);
+  const char unterminated_arr[] = {'A', 'B', 'C', 'D'};
+  str_view_t v_cstr2 = str_view(unterminated_arr, 4);
   report("str_view scan unterminated string", v_cstr2.len == 4);
 
   str_view_t v_null = str_view(NULL, 100);
   report("str_view NULL test", v_null.data == NULL && v_null.len == 0);
   printf("\n");
 
-  // -------------------------------------------------------------
-  // TEST SECTION 2: SEARCH UTILITIES (str_view_find)
-  // -------------------------------------------------------------
   printf("--- 2. Testing str_view_find ---\n");
 
   str_view_t haystack = STR_VIEW("The quick brown fox jumps over the lazy dog");
@@ -48,21 +41,18 @@ int main(void) {
 
   str_view_t match2 = str_view_find(haystack, needle_missing);
   report("str_view_find yields empty view on mismatch",
-         compare_str_view(match2, STR_VIEW_EMPTY) == 0);
+         compare_str_view(match2, STR_VIEW("")) == 0);
 
   str_view_t match3 = str_view_find(haystack, needle_too_long);
   report("str_view_find yields empty view when needle exceeds haystack length",
-         compare_str_view(match3, STR_VIEW_EMPTY) == 0);
+         compare_str_view(match3, STR_VIEW("")) == 0);
 
   str_view_t match4 = str_view_find(haystack, STR_VIEW(""));
   report("str_view_find handles empty needle find safely",
-         compare_str_view(match4, STR_VIEW_EMPTY) == 0);
+         compare_str_view(match4, STR_VIEW("")) == 0);
   printf("\n");
 
-  // -------------------------------------------------------------
-  // TEST SECTION 3: BOUNDED COPYING (str_buf_copy)
-  // -------------------------------------------------------------
-  printf("--- 3. Testing str_buf_copy (Safety Controls) ---\n");
+  printf("--- 3. Testing str_buf_copy ---\n");
 
   str_buf_t dest_buf = STR_BUF(16);
 
@@ -82,9 +72,6 @@ int main(void) {
   report("str_buf_copy null termination on error", dest_buf.data[0] == '\0');
   printf("\n");
 
-  // -------------------------------------------------------------
-  // TEST SECTION 4: MARKER SUBSTRING EXTRACTION (str_view_between)
-  // -------------------------------------------------------------
   printf("--- 4. Testing str_view_between ---\n");
 
   str_view_t text_payload = STR_VIEW("Data containing [TARGET_VALUE] inside");
@@ -99,9 +86,6 @@ int main(void) {
   report("str_view_between not found", v2.len == 0 && v2.data == NULL);
   printf("\n");
 
-  // -------------------------------------------------------------
-  // TEST SECTION 5: CASE UPDATES (str_buf_to_upper_case)
-  // -------------------------------------------------------------
   printf("--- 5. Testing str_buf_to_upper_case ---\n");
 
   str_buf_t case_buf = STR_BUF(32);
@@ -113,9 +97,6 @@ int main(void) {
          strcmp(case_buf.data, "MIXEDCASE_123_STRING") == 0);
   printf("\n");
 
-  // -------------------------------------------------------------
-  // TEST SECTION 6: VIEW TRIMMING (str_view_strip)
-  // -------------------------------------------------------------
   printf("--- 6. Testing str_view_strip ---\n");
 
   str_view_t raw_spaces_view = STR_VIEW("   \t  Clean data wrapper   \n ");
@@ -136,9 +117,6 @@ int main(void) {
   report("str_view_strip on pure whitespace returns empty view", clean_empty_view.len == 0);
   printf("\n");
 
-  // -------------------------------------------------------------
-  // TEST SECTION 7: ARRAY SPLITTING (str_view_array_fill)
-  // -------------------------------------------------------------
   printf("--- 7. Testing str_view_array_fill ---\n");
 
   str_view_t arr[5];
@@ -172,9 +150,6 @@ int main(void) {
   report("Split handles buffer overflow bounds failure", res == -1);
   printf("\n");
 
-  // -------------------------------------------------------------
-  // TEST SECTION 8: EDGE CASE SPLITTING
-  // -------------------------------------------------------------
   printf("--- 8. Testing Edge Case Splitting ---\n");
 
   str_view_t edge_arr[4];
@@ -190,14 +165,11 @@ int main(void) {
   report("Token matches original string length", edge_arr[0].len == 11);
   printf("\n");
 
-  // -------------------------------------------------------------
-  // TEST SECTION 9: NULL POINTER HANDLING
-  // -------------------------------------------------------------
   printf("--- 9. Testing Null Pointer Handling ---\n");
 
   str_view_t empty_view1 = {.data = NULL, .len = 0};
 
-  report("Compare two empty views", compare_str_view(empty_view1, STR_VIEW_EMPTY) == 0);
+  report("Compare two empty views", compare_str_view(empty_view1, STR_VIEW("")) == 0);
   report("Compare empty and non empty views", compare_str_view(empty_view1, STR_VIEW("A")) < 0);
 
   printf("\n");

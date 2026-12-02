@@ -27,26 +27,21 @@ typedef struct {
 
 #define STR_VIEW(literal) ((str_view_t){.data = (literal), .len = sizeof(literal) - 1})
 
-#define STR_VIEW_EMPTY ((str_view_t){.data = NULL, .len = 0})
-
 #define STR_BUF(size) ((str_buf_t){.data = (char[size]){0}, .len = 0, .capacity = size})
 
 /**
-
-* Creates a str_view_t from C-string. Scans only first `max_scan` characters.
-*/
-str_view_t str_view(const char *c_str, size_t max_scan);
-
-/**
- * Comparator function.
+ * Creates a str_view_t from C-string. Scans only first `max_scan` characters.
  */
+str_view_t str_view(const char *c_str, size_t max_len);
+
+str_view_t str_buf_as_view(const str_buf_t *buf);
+
 int compare_str_view(str_view_t a, str_view_t b);
 
 /**
-
-* Finds the first occurrence of a needle view in a haystack view.
-* @return A new str_view_t pointing to the match, or an empty view if not found.
-*/
+ * Finds the first occurrence of a needle view in a haystack view.
+ * @return A new str_view_t pointing to the match, or an empty view if not found.
+ */
 str_view_t str_view_find(str_view_t haystack, str_view_t needle);
 
 /**
@@ -92,23 +87,38 @@ int str_view_array_fill(str_view_t *arr, size_t arr_size, str_view_t input, str_
 
 #ifdef HANDY_STRING_IMPLEMENTATION
 
-str_view_t str_view(const char *c_str, size_t max_scan) {
+str_view_t str_view(const char *c_str, size_t max_len) {
   if (!c_str) return (str_view_t){.data = NULL, .len = 0};
   size_t l = 0;
-  while (l < max_scan && c_str[l] != '\0') {
+  while (l < max_len && c_str[l] != '\0') {
     l++;
   }
   return (str_view_t){.data = c_str, .len = l};
 }
 
+str_view_t str_buf_as_view(const str_buf_t *buf) {
+  if (buf == NULL || buf->data == NULL || buf->len == 0) {
+    return (str_view_t){.data = NULL, .len = 0};
+  }
+  return (str_view_t){.data = buf->data, .len = buf->len};
+}
+
 int compare_str_view(str_view_t a, str_view_t b) {
-  if (a.len != b.len) {
-    return (a.len < b.len) ? -1 : 1;
+  size_t a_len = (a.data == NULL) ? 0 : a.len;
+  size_t b_len = (b.data == NULL) ? 0 : b.len;
+  size_t min_len = (a_len < b_len) ? a_len : b_len;
+
+  if (min_len > 0) {
+    int cmp = memcmp(a.data, b.data, min_len);
+    if (cmp != 0) {
+      return (cmp < 0) ? -1 : 1;
+    }
   }
-  if (a.len == 0) {
-    return 0; // avoid call memcmp on NULL
+
+  if (a_len != b_len) {
+    return (a_len < b_len) ? -1 : 1;
   }
-  return memcmp(a.data, b.data, a.len);
+  return 0;
 }
 
 str_view_t str_view_find(str_view_t haystack, str_view_t needle) {
@@ -127,8 +137,14 @@ str_view_t str_view_find(str_view_t haystack, str_view_t needle) {
 }
 
 bool str_buf_copy(str_buf_t *dest, str_view_t src) {
-  if (dest == NULL || dest->data == NULL || src.data == NULL) {
+  if (dest == NULL || dest->data == NULL || dest->capacity == 0) {
     return false;
+  }
+
+  if (src.data == NULL || src.len == 0) {
+    dest->data[0] = '\0';
+    dest->len = 0;
+    return true;
   }
 
   if (src.len >= dest->capacity) {
@@ -138,7 +154,7 @@ bool str_buf_copy(str_buf_t *dest, str_view_t src) {
     return false;
   }
 
-  memcpy(dest->data, src.data, src.len);
+  memmove(dest->data, src.data, src.len);
   dest->data[src.len] = '\0';
   dest->len = src.len;
   return true;
@@ -190,7 +206,7 @@ bool str_buf_append(str_buf_t *dest, str_view_t src) {
   size_t available = dest->capacity - dest->len - 1;
 
   if (src.len > available) {
-    fprintf(stderr, "str_buf_append: remaining buffer capacity is small\n");
+    fprintf(stderr, "str_buf_append: buffer capacity is small\n");
     return false;
   }
 
