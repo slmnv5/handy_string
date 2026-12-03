@@ -41,6 +41,7 @@ A fat pointer string wraps the memory address alongside its length (and capacity
 * str_buf_as_view(buf) — Returns a read-only str_view_t pointing to the contents of buf.
 * str_buf_to_lower(buf) — Converts to lowercase in place.
 * str_buf_to_upper(buf) — Converts to uppercase in place.
+* str_buf_append(buf, src) - Appends view to end of buffer. Returns false if any error.
 
 #### How to Link Your Application
 
