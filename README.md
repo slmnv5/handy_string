@@ -29,27 +29,26 @@ A fat pointer string wraps the memory address alongside its length (and capacity
 ##### String Views (str_view_t)
 
 * str_view(str, max_len) — Creates a view from a C string or raw buffer up to max_len (stops at \0 if encountered).
-* compare_str_view(a, b) — Lexicographically compares two views using unsigned byte ordering (-1, 0, or 1).
-* str_view_find(haystack, needle) — Finds the first occurrence of needle inside haystack. Returns an empty/NULL view if not found.
-* str_view_between(src, start, end) — Extracts the slice strictly between the start and end delimiter views.
-* str_view_strip(v) — Trims leading and trailing ASCII whitespace (' ', \t, \r, \n, \v, \f) without mutating memory.
+* compare_str_view(a, b) — Lexicographically compares two views, returns -1, 0, or 1.
+* str_view_find(haystack, needle) — Finds the first occurrence of needle inside haystack. Returns an **empty** view if not found.
+* str_view_between(src, start, end) — Extracts the slice strictly between the start and end delimiter views. Returns an **empty** view if not found.
+* str_view_strip(v) — Trims leading and trailing ASCII whitespace (' ', \t, \r, \n, \v, \f). Returns an stripped view.
 * str_view_array_fill(arr, cap, src, delim) — Splits src by delim into arr. Returns the token count, or -1 on invalid input/overflow.
 
 ##### String Buffers (str_buf_t)
 
 * str_buf_copy(buf, src) — Copies src into buf (handles overlapping self-slices) and null-terminates it. Resets buf and returns false on overflow.
 * str_buf_as_view(buf) — Returns a read-only str_view_t pointing to the contents of buf.
-* str_buf_to_upper(buf) — Converts ASCII lowercase characters in buf to uppercase in place.
+* str_buf_to_lower(buf) — Converts to lowercase in place.
+* str_buf_to_upper(buf) — Converts to uppercase in place.
 
 #### How to Link Your Application
 
 Add handy_string.h and handy_string.c to your build, then include the header in your source files: 
 
-c
-
+```C
 #include "handy_string.h"
-
-Use code with caution.
+```
 
 Copy code text to clipboard.
 
