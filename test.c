@@ -139,16 +139,54 @@ static void test_str_view_array_fill(void) {
   assert(str_view_array_fill(NULL, 4, STR_VIEW("a,b"), STR_VIEW(",")) == -1);
 }
 
+
+static void test_str_buf_append(void) {
+  str_view_t nil = {NULL, 0};
+  str_buf_t buf = STR_BUF(8); // max 7 chars + NUL
+
+  // Append to empty buffer
+  str_buf_copy(&buf, nil);
+  assert(str_buf_append(&buf, STR_VIEW("abc")));
+  assert(buf.len == 3);
+  assert(strcmp(buf.data, "abc") == 0);
+
+  // Append up to exact capacity (3 + 4 = 7 chars)
+  assert(str_buf_append(&buf, STR_VIEW("defg")));
+  assert(buf.len == 7);
+  assert(strcmp(buf.data, "abcdefg") == 0);
+  assert(buf.data[7] == '\0');
+
+  // Overflow fails and preserves existing content
+  assert(!str_buf_append(&buf, STR_VIEW("h")));
+  assert(buf.len == 7);
+  assert(strcmp(buf.data, "abcdefg") == 0);
+
+  // Empty or NULL source returns false without modifying buffer
+  assert(!str_buf_append(&buf, STR_VIEW("")));
+  assert(!str_buf_append(&buf, nil));
+  assert(buf.len == 7);
+
+  // NULL destination and zero-capacity guards
+  assert(!str_buf_append(NULL, STR_VIEW("a")));
+
+  str_buf_t null_data_buf = {NULL, 0, 8};
+  assert(!str_buf_append(&null_data_buf, STR_VIEW("a")));
+
+  str_buf_t zero_cap_buf = {buf.data, 0, 0};
+  assert(!str_buf_append(&zero_cap_buf, STR_VIEW("a")));
+}
+
 int main(void) {
   test_str_view_creation();
   test_compare_str_view();
   test_str_view_find();
   test_str_buf_copy_and_view();
   test_str_view_between();
+  test_str_buf_append();
   test_str_buf_to_upper();
   test_str_view_strip();
   test_str_view_array_fill();
-
+ 
   printf("All tests passed!\n");
   return 0;
 }

@@ -202,8 +202,8 @@ str_view_t str_view_strip(str_view_t view) {
 }
 
 bool str_buf_append(str_buf_t *dest, const str_view_t src) {
-  if (!dest || !dest->data || src.len == 0 || !src.data) {
-    return false; // Nothing to append, or invalid handles
+  if (!dest || !dest->data || !src.len || !src.data || dest->len >= dest->capacity) {
+    return false;
   }
 
   size_t available = dest->capacity - dest->len - 1;
