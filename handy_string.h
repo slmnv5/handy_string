@@ -111,7 +111,7 @@ int compare_view(str_view_t a, str_view_t b) {
   return 0;
 }
 
-str_view_t str_view_find(str_view_t haystack, str_view_t needle) {
+str_view_t view_find(str_view_t haystack, str_view_t needle) {
   if (haystack.data == NULL || needle.data == NULL || needle.len == 0 ||
       needle.len > haystack.len) {
     return (str_view_t){.data = NULL, .len = 0};
@@ -126,8 +126,8 @@ str_view_t str_view_find(str_view_t haystack, str_view_t needle) {
   return (str_view_t){.data = NULL, .len = 0};
 }
 
-str_view_t str_view_between(str_view_t src, str_view_t m1, str_view_t m2) {
-  str_view_t match1 = str_view_find(src, m1);
+str_view_t view_between(str_view_t src, str_view_t m1, str_view_t m2) {
+  str_view_t match1 = view_find(src, m1);
   if (match1.len == 0) return (str_view_t){.data = NULL, .len = 0};
 
   // Advance past the first marker
@@ -136,7 +136,7 @@ str_view_t str_view_between(str_view_t src, str_view_t m1, str_view_t m2) {
   str_view_t remainder = {.data = start, .len = remaining_len};
 
   // Find the second marker in the remainder
-  str_view_t match2 = str_view_find(remainder, m2);
+  str_view_t match2 = view_find(remainder, m2);
   if (match2.len == 0) return (str_view_t){.data = NULL, .len = 0};
 
   // Return the view cleanly pinned between them
@@ -144,31 +144,31 @@ str_view_t str_view_between(str_view_t src, str_view_t m1, str_view_t m2) {
   return (str_view_t){.data = start, .len = inner_len};
 }
 
-void str_to_upper(char array[], size_t len) {
-  if (!array) return;
-  for (size_t i = 0; i < len; i++) {
-    array[i] = (char)toupper((unsigned char)array[i]);
+void buf_to_upper(str_buf_t *buf) {
+  if (!buf) return;
+  for (size_t i = 0; i < buf->len; i++) {
+    buf->data[i] = (char)toupper((unsigned char)buf->data[i]);
   }
 }
 
-void str_to_lower(char array[], size_t len) {
-  if (!array) return;
-  for (size_t i = 0; i < len; i++) {
-    array[i] = (char)tolower((unsigned char)array[i]);
+void buf_to_lower(str_buf_t *buf) {
+  if (!buf) return; 
+  for (size_t i = 0; i < buf->len; i++) {
+    buf->data[i] = (char)tolower((unsigned char)buf->data[i]);
   }
 }
 
-str_view_t str_view_strip(str_view_t view) {
-  if (!view.data) return view;
+str_view_t view_strip(str_view_t s) {
+  if (!s.len) return s;
 
-  while (view.len > 0 && isspace((unsigned char)*view.data)) {
-    view.data++;
-    view.len--;
+  while (s.len > 0 && isspace((unsigned char)*s.data)) {
+    s.data++;
+    s.len--;
   }
-  while (view.len > 0 && isspace((unsigned char)view.data[view.len - 1])) {
-    view.len--;
+  while (s.len > 0 && isspace((unsigned char)s.data[s.len - 1])) {
+    s.len--;
   }
-  return view;
+  return s;
 }
 
 bool str_view_append(char dest[], size_t capacity, size_t *cur_len, const str_view_t src) {
