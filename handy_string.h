@@ -180,13 +180,13 @@ bool buf_append(str_buf_t *buf, const str_view_t src) {
     return true;
   }
 
-  size_t available = capacity - *cur_len;
+  size_t available = buf->capacity - buf->len;
   if (src.len > available) {
     return false;
   }
 
-  memmove(dest + *cur_len, src.data, src.len);
-  *cur_len += src.len;
+  memmove(buf->data + buf->len, src.data, src.len);
+  buf->len += src.len;
 
   return true;
 }
@@ -216,7 +216,7 @@ int str_view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str
       return count;
     }
 
-    str_view_t found = str_view_find(remaining, delim);
+    str_view_t found = view_find(remaining, delim);
 
     if (found.len == 0 || !found.data) {
       arr[count++] = remaining;
