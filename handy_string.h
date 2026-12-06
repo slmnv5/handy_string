@@ -14,57 +14,64 @@ typedef struct {
   size_t len;
 } str_view_t;
 
+
+/**
+ * A mutable reference to a string slice.
+ * Memory belongs to this struct.
+ */
+typedef struct {
+  char *data;
+  size_t len;
+  size_t capacity;
+} str_buf_t;
+
+
 // Helper macro for creating string views from literals
 #define STR_VIEW(literal) ((str_view_t){.data = ("" literal ""), .len = sizeof(literal) - 1})
+// Helper macro for creating string buffers from size. Exists only locally!
+#define STR_BUF(size) ((str_buf_t){.data = NULL, .len = 0, .capacity = (size)})
+
 
 /**
  * Creates a str_view_t from a null-terminated C-string.
  * Scans for '\0', but reads no more than max_len bytes.
  */
-str_view_t str_view_str(const char *str, size_t max_len);
+str_view_t view_str(const char *str, size_t max_len);
 
 /**
- * Creates a str_view_t from a raw char array of exact length len (ignores '\0').
+ * Creates a str_view_t from str_buf_t.
  */
-str_view_t str_view_arr(const char arr[], size_t len);
+str_view_t view_arr(str_buf_t buf);
 
-int compare_str_view(str_view_t a, str_view_t b);
+int compare_view(str_view_t a, str_view_t b);
 
 /**
  * Finds the first occurrence of a needle view in a haystack view.
  * @return A new str_view_t pointing to the match, or an empty view if not found.
  */
-str_view_t str_view_find(str_view_t haystack, str_view_t needle);
-
-/**
- * Copies a read-only view into a mutable char array (no null-terminator written).
- * @param out_len Optional pointer receiving the number of bytes copied.
- * @return true on success, false on failure/overflow.
- */
-bool str_view_copy(char dest[], size_t capacity, str_view_t src, size_t *out_len);
+str_view_t view_find(str_view_t haystack, str_view_t needle);
 
 /**
  * First found substring between two marker views or an empty view.
  * @return A new str_view_t.
  */
-str_view_t str_view_between(str_view_t src, str_view_t m1, str_view_t m2);
+str_view_t view_between(str_view_t src, str_view_t m1, str_view_t m2);
 
-void str_to_upper(char array[], size_t len);
+void view_to_upper(str_view_t s);
 
-void str_to_lower(char array[], size_t len);
+void view_to_lower(str_view_t s);
 
 /**
  * Trims leading and trailing whitespace without modifying original memory.
- * @return Stripped input @param view.
+ * @return Stripped input @param s.
  */
-str_view_t str_view_strip(str_view_t view);
+str_view_t view_strip(str_view_t s);
 
 /**
- * Appends a read-only string view onto a mutable char array at *cur_len (no null-terminator).
- * Updates *cur_len on success.
+ * Appends a string view to a string buffer, updating its length.
  * @return true on success, false on failure/overflow.
  */
-bool str_view_append(char dest[], size_t capacity, size_t *cur_len, const str_view_t src);
+bool view_append(str_buf_t *buf, const str_view_t s);
 
 /**
  * Splits a string view into an array of string views using a delimiter view.
@@ -77,7 +84,7 @@ int str_view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str
 
 #ifdef HANDY_STRING_IMPLEMENTATION
 
-str_view_t str_view_str(const char *str, size_t max_len) {
+str_view_t view_str(const char *str, size_t max_len) {
   if (!str) return (str_view_t){.data = NULL, .len = 0};
   size_t l = 0;
   while (l < max_len && str[l] != '\0') {
@@ -86,15 +93,13 @@ str_view_t str_view_str(const char *str, size_t max_len) {
   return (str_view_t){.data = str, .len = l};
 }
 
-str_view_t str_view_arr(const char arr[], size_t len) {
-  if (!arr) return (str_view_t){.data = NULL, .len = 0};
-  return (str_view_t){.data = arr, .len = len};
+str_view_t view_buf(str_buf_t *buf) {
+  if (!buf) return (str_view_t){.data = NULL, .len = 0};
+  return (str_view_t){.data = buf->data, .len = buf->len};
 }
 
-int compare_str_view(str_view_t a, str_view_t b) {
-  size_t a_len = (a.data == NULL) ? 0 : a.len;
-  size_t b_len = (b.data == NULL) ? 0 : b.len;
-  size_t min_len = (a_len < b_len) ? a_len : b_len;
+int compare_view(str_view_t a, str_view_t b) {
+  size_t min_len = (a.len < b.len) ? a.len : b.len;
 
   if (min_len > 0) {
     int cmp = memcmp(a.data, b.data, min_len);
@@ -103,9 +108,6 @@ int compare_str_view(str_view_t a, str_view_t b) {
     }
   }
 
-  if (a_len != b_len) {
-    return (a_len < b_len) ? -1 : 1;
-  }
   return 0;
 }
 
@@ -122,25 +124,6 @@ str_view_t str_view_find(str_view_t haystack, str_view_t needle) {
     }
   }
   return (str_view_t){.data = NULL, .len = 0};
-}
-
-bool str_view_copy(char dest[], size_t capacity, str_view_t src, size_t *out_len) {
-  if (dest == NULL || capacity == 0) {
-    return false;
-  }
-
-  if (src.data == NULL || src.len == 0) {
-    if (out_len) *out_len = 0;
-    return true;
-  }
-
-  if (src.len > capacity) {
-    return false;
-  }
-
-  memmove(dest, src.data, src.len);
-  if (out_len) *out_len = src.len;
-  return true;
 }
 
 str_view_t str_view_between(str_view_t src, str_view_t m1, str_view_t m2) {
