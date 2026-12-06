@@ -15,11 +15,11 @@ static void test_str_view_creation(void) {
   assert(v.len == 5);
   assert(memcmp(v.data, "Hello", 5) == 0);
 
-  // str_view_str: stops at '\0' or max_len
-  assert(str_view_str("a\0b", 3).len == 1);
-  assert(str_view_str("abcdef", 3).len == 3);
-  assert(str_view_str("abc", 0).len == 0);
-  v = str_view_str(NULL, 100);
+  // view_str: stops at '\0' or max_len
+  assert(view_str("a\0b", 3).len == 1);
+  assert(view_str("abcdef", 3).len == 3);
+  assert(view_str("abc", 0).len == 0);
+  v = view_str(NULL, 100);
   assert(v.data == NULL);
   assert(v.len == 0);
 
@@ -35,7 +35,7 @@ static void test_str_view_creation(void) {
 static void test_compare_str_view(void) {
   str_view_t nil = {NULL, 0};
 
-  assert(compare_str_view(STR_VIEW("app"), str_view_str("app", 5)) == 0);
+  assert(compare_str_view(STR_VIEW("app"), view_str("app", 5)) == 0);
   assert(compare_str_view(STR_VIEW("app"), str_view_arr("app", 3)) == 0);
   assert(compare_str_view(nil, STR_VIEW("")) == 0);
   assert(compare_str_view(STR_VIEW("app"), STR_VIEW("apple")) == -1);
