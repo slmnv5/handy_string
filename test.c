@@ -111,13 +111,13 @@ static void test_str_view_array_fill(void) {
   assert(arr[3].len == 0);
 
   // Missing delimiter yields 1 token
-  count = str_view_array_fill(arr, 4, STR_VIEW("NoDelim"), STR_VIEW(","));
+  count = view_array_fill(arr, 4, STR_VIEW("NoDelim"), STR_VIEW(","));
   assert(count == 1);
   assert(arr[0].len == 7);
 
   // Capacity overflow and NULL guards
-  assert(str_view_array_fill(arr, 2, STR_VIEW("1,2,3"), STR_VIEW(",")) == -1);
-  assert(str_view_array_fill(NULL, 4, STR_VIEW("a,b"), STR_VIEW(",")) == -1);
+  assert(view_array_fill(arr, 2, STR_VIEW("1,2,3"), STR_VIEW(",")) == -1);
+  assert(view_array_fill(NULL, 4, STR_VIEW("a,b"), STR_VIEW(",")) == -1);
 }
 
 // ============================================================================
