@@ -28,8 +28,8 @@ Creates a read-only `str_view_t` from a **string literal** at compile time (`O(1
 ### 2. `STR_BUF(size)`
 Creates a zero-initialized, stack-backed `str_buf_t` with `capacity == size` (all `size` bytes are usable; no byte is reserved for `\0`).
 * **Rule (Same-Scope Lifetime):** `STR_BUF(size)` allocates a temporary stack array (`(char[(size)]){0}`) tied to the enclosing `{ ... }` block where it is defined.
-  * **Safe:** Declaring `str_buf_t buf = STR_BUF(64);` at the top of a function and passing `&buf` **down** into helper functions.
-  * **Unsafe:** Returning `STR_BUF(size)` from a function, or assigning `buf = STR_BUF(size);` inside an `if`/`for` block and using `buf` outside that block.
+* **Safe:** Declaring `str_buf_t buf = STR_BUF(64);` at the top of a function and passing `&buf` **down** into functions.
+* **Unsafe:** Returning `STR_BUF(size)` from a function, or assigning `buf = STR_BUF(size);` inside an `if`/`for` block and using `buf` outside that block.
 
 ---
 
