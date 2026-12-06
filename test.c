@@ -23,11 +23,11 @@ static void test_str_view_creation(void) {
   assert(v.data == NULL);
   assert(v.len == 0);
 
-  // str_view_arr: exact length, ignores embedded '\0'
-  assert(str_view_arr(raw, 4).len == 4);
-  assert(str_view_arr("a\0b", 3).len == 3);
-  assert(str_view_arr("abc", 0).len == 0);
-  v = str_view_arr(NULL, 100);
+  // view_buf: exact length, ignores embedded '\0'
+  assert(view_buf(raw, 4).len == 4);
+  assert(view_buf("a\0b", 3).len == 3);
+  assert(view_buf("abc", 0).len == 0);
+  v = view_buf(NULL, 100);
   assert(v.data == NULL);
   assert(v.len == 0);
 }
@@ -36,7 +36,7 @@ static void test_compare_str_view(void) {
   str_view_t nil = {NULL, 0};
 
   assert(compare_str_view(STR_VIEW("app"), view_str("app", 5)) == 0);
-  assert(compare_str_view(STR_VIEW("app"), str_view_arr("app", 3)) == 0);
+  assert(compare_str_view(STR_VIEW("app"), view_buf("app", 3)) == 0);
   assert(compare_str_view(nil, STR_VIEW("")) == 0);
   assert(compare_str_view(STR_VIEW("app"), STR_VIEW("apple")) == -1);
   assert(compare_str_view(STR_VIEW("apple"), STR_VIEW("app")) == 1);
@@ -132,7 +132,7 @@ static void test_str_view_copy(void) {
   assert(memcmp(buf, "12345678", 8) == 0);
 
   // Overlapping self-slice
-  str_view_t slice = str_view_arr(buf + 5, 3);
+  str_view_t slice = view_buf(buf + 5, 3);
   assert(str_view_copy(buf, sizeof(buf), slice, &len));
   assert(len == 3);
   assert(memcmp(buf, "678", 3) == 0);
@@ -162,7 +162,7 @@ static void test_str_view_append(void) {
   assert(memcmp(buf, "abc", 3) == 0);
 
   // Overlapping self-append (memmove safety)
-  assert(str_view_append(buf, sizeof(buf), &len, str_view_arr(buf, len)));
+  assert(str_view_append(buf, sizeof(buf), &len, view_buf(buf, len)));
   assert(len == 6);
   assert(memcmp(buf, "abcabc", 6) == 0);
 
