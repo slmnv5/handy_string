@@ -1,54 +1,116 @@
-# handy_string - Lightweight C String Library
+# handy_string — Lightweight Fat-Pointer String Library for C
 
-`handy_string` implements fat pointer strings in C using read-only string slices (`str_view_t`) paired with caller-owned character arrays (`char[]`) and explicit lengths—avoiding null-terminated strings (`\0`) entirely.
+`handy_string` is a single-header, zero-heap-allocation C library that implements fat-pointer strings using two lightweight structures: read-only slices (`str_view_t`) and fixed-capacity mutable buffers (`str_buf_t`). It eliminates null-terminator (`\0`) reliance, `O(N)` length scans, and common buffer-overflow pitfalls.
 
-### Fat Pointer Strings
+---
 
-Standard C strings (`char*`) store only the memory address of the first character and rely on a null terminator (`\0`) to mark the end. This design frequently leads to buffer overflows, off-by-one bugs, and `O(N)` length scans.
+## Why Fat Pointer Strings?
 
-A fat pointer string wraps the memory address alongside its exact byte length inside a struct, allowing safe, zero-allocation slicing and full-capacity array operations without reserving space for `\0`.
+Standard C strings (`char *`) store only a starting address and scan sequentially for `\0` to find where the string ends. Fat-pointer strings store the pointer alongside the exact byte length (`len`), enabling safe, zero-copy slicing and full-capacity buffer operations without reserving space for `\0`.
 
-### Standard C String vs. Fat Pointer String
-
-| Feature | Standard C String (`char*`) | Fat Pointer String (`str_view_t`) |
+| Feature | Standard C String (`char *`) | Fat Pointer String (`str_view_t` / `str_buf_t`) |
 | :--- | :--- | :--- |
 | **Length Retrieval** | **O(N)** Must scan sequentially via `strlen`. | **O(1)** Stored directly as metadata. |
-| **Slicing / Substrings** | **Hard.** Requires allocating memory or mutating the string with `\0`. | **Easy.** Adjusts pointer and length without touching memory. |
-| **Safety** | **Low.** High risk of buffer overflows and out-of-bounds reads. | **High.** Bounds are checked against explicit capacities and lengths. |
-| **Binary Data** | **No.** A `\0` byte truncates the string early. | **Yes.** Handles arbitrary byte lengths safely, including `\0`. |
+| **Slicing / Substrings** | **Hard.** Requires heap allocation or mutating with `\0`. | **Easy.** Adjusts pointer and length without touching memory. |
+| **Memory Safety** | **Low.** Prone to buffer overflows and out-of-bounds reads. | **High.** Bounds are verified against explicit capacities and lengths. |
+| **Binary Data** | **No.** Any `\0` byte truncates the string early. | **Yes.** Handles arbitrary byte lengths safely, including embedded `\0`. |
 
-### API Summary
+---
 
-##### Types & Macros
+## Always Initialize with the Two Helper Macros
 
-* `str_view_t` — Read-only slice (`data` pointer and `len`).
-* `STR_VIEW(literal)` — Creates a `str_view_t` from a string literal at compile time (`O(1)`). Only pass string literals (`"..."`), not `char*` variables.
+**Always use `STR_VIEW` and `STR_BUF` to define views and buffers** rather than constructing raw struct literals by hand. Both macros guarantee valid internal invariants (`data == NULL` implies `len == 0`, and `len <= capacity`) that the library verifies with `assert()`.
 
-##### String Views (`str_view_t`)
+### 1. `STR_VIEW(literal)`
+Creates a read-only `str_view_t` from a **string literal** at compile time (`O(1)`).
+* **Rule:** Pass string literals (`"..."`) only—never `char *` variables. String literals live in static read-only memory for the entire lifetime of the program, so views created with `STR_VIEW` can be safely returned from functions or stored globally.
 
-* `str_view_str(str, max_len)` — Creates a view from a null-terminated C string, scanning for `\0` up to at most `max_len` bytes.
-* `str_view_arr(arr, len)` — Creates a view from a raw character array of exact byte length `len` (does not stop at `\0`).
-* `compare_str_view(a, b)` — Lexicographically compares two views; returns `-1`, `0`, or `1`.
-* `str_view_find(haystack, needle)` — Finds the first occurrence of `needle` inside `haystack`. Returns an **empty** view (`{NULL, 0}`) if not found.
-* `str_view_between(src, m1, m2)` — Extracts the slice strictly between markers `m1` and `m2`. Returns an **empty** view (`{NULL, 0}`) if not found.
-* `str_view_strip(view)` — Trims leading and trailing ASCII whitespace (`' '`, `\t`, `\r`, `\n`, `\v`, `\f`). Returns a stripped view.
-* `str_view_array_fill(arr, arr_size, input, delim)` — Splits `input` by `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid input/overflow.
+### 2. `STR_BUF(size)`
+Creates a zero-initialized, stack-backed `str_buf_t` with `capacity == size` (all `size` bytes are usable; no byte is reserved for `\0`).
+* **Rule (Same-Scope Lifetime):** `STR_BUF(size)` allocates a temporary stack array (`(char[(size)]){0}`) tied to the enclosing `{ ... }` block where it is defined.
+  * **Safe:** Declaring `str_buf_t buf = STR_BUF(64);` at the top of a function and passing `&buf` **down** into helper functions.
+  * **Unsafe:** Returning `STR_BUF(size)` from a function, or assigning `buf = STR_BUF(size);` inside an `if`/`for` block and using `buf` outside that block.
 
-##### Character Array Operations (`char[]` — No Null-Terminators)
+---
 
-* `str_view_copy(dest, capacity, src, out_len)` — Copies `src` into `dest` (handles overlapping self-slices) without writing `\0`, and writes the copied byte count to `*out_len` (if non-NULL). Returns `false` on overflow or invalid `dest`.
-* `str_view_append(dest, capacity, cur_len, src)` — Appends `src` onto `dest` at `*cur_len` in `O(1)` time without writing `\0`, and updates `*cur_len`. Returns `false` on overflow or invalid arguments.
-* `str_to_lower(array, len)` — Converts `len` bytes of `array` to lowercase in place.
-* `str_to_upper(array, len)` — Converts `len` bytes of `array` to uppercase in place.
-
-#### How to Link Your Application
-
-Add `handy_string.h` and `handy_string.c` to your build, then include the header in your source files:
+## Quick Start
 
 ```c
+#include <stdio.h>
 #include "handy_string.h"
+
+int main(void) {
+    // Always initialize views and buffers with STR_VIEW and STR_BUF
+    str_view_t raw = STR_VIEW("  [user=alice]  ");
+    str_view_t trimmed = view_strip(raw);
+    str_view_t inner = view_between(trimmed, STR_VIEW("["), STR_VIEW("]"));
+
+    str_buf_t out = STR_BUF(32);
+    buf_append(&out, STR_VIEW("ACTIVE: "));
+    buf_append(&out, inner);
+    buf_to_upper(&out);
+
+    // Print non-null-terminated slices using %.*s
+    str_view_t result = view_buf(&out);
+    printf("%.*s\n", (int)result.len, result.data); // Output: ACTIVE: USER=ALICE
+    return 0;
+}
 ```
 
-#### Running Test Cases
+---
 
-Run `./test.sh` to compile and execute the unit test suite. See `test.c` for complete usage examples.
+## Installation & Setup
+
+`handy_string.h` is a single-header library (stb-style):
+
+1. Copy `handy_string.h` into your project's include directory.
+2. Include `"handy_string.h"` in any source file that needs it.
+3. In **exactly one** `.c` file (e.g., `handy_string.c`), define `HANDY_STRING_IMPLEMENTATION` before including the header:
+
+```c
+#ifdef HANDY_STRING_IMPLEMENTATION
+#error "HANDY_STRING_IMPLEMENTATION should be defined only in one C file"
+#else
+#define HANDY_STRING_IMPLEMENTATION
+#include "handy_string.h"
+#endif
+```
+
+---
+
+## API Reference
+
+### Macros
+
+| Macro | Description |
+| :--- | :--- |
+| `STR_VIEW(literal)` | Wraps a string literal in a `str_view_t` at compile time (`O(1)`). |
+| `STR_BUF(size)` | Creates a zeroed, stack-backed `str_buf_t` of capacity `size` in the current scope. |
+
+### Views (`str_view_t` — Read-Only Slices)
+
+* `view_str(str, max_len)` — Creates a view from a null-terminated C string, scanning for `\0` up to at most `max_len` bytes.
+* `view_buf(buf)` — Creates a read-only `str_view_t` referencing the active contents of a `str_buf_t`.
+* `compare_view(a, b)` — Lexicographically compares two views; returns `-1`, `0`, or `1`.
+* `view_find(haystack, needle)` — Finds the first occurrence of `needle` inside `haystack`. Returns `{NULL, 0}` if not found.
+* `view_between(s, m1, m2)` — Extracts the slice from `s` strictly between markers `m1` and `m2`. Returns `{NULL, 0}` if not found.
+* `view_strip(s)` — Trims leading and trailing ASCII whitespace (`' '`, `\t`, `\r`, `\n`, `\v`, `\f`) without modifying underlying memory.
+* `str_view_array_fill(arr, arr_size, input, delim)` — Splits `input` by `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid arguments or array overflow.
+
+### Buffers (`str_buf_t` — Mutable, Non-Null-Terminated)
+
+* `buf_append(buf, s)` — Appends `s` onto `buf` in `O(1)` time (safe for overlapping self-appends via `memmove`). Returns `false` if `buf` is invalid or `s.len` exceeds remaining capacity.
+* `buf_to_upper(buf)` — Converts `buf->len` bytes to ASCII uppercase in place.
+* `buf_to_lower(buf)` — Converts `buf->len` bytes to ASCII lowercase in place.
+
+---
+
+## Building & Running Tests
+
+Compile with any C99+ compiler (GCC/Clang defaults work with no special flags required):
+
+```sh
+./test.sh
+```
+
+See `test.c` for complete unit tests and edge-case examples.
