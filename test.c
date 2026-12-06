@@ -8,29 +8,27 @@
 // ============================================================================
 
 static void test_demo(void) {
-    str_view_t s;
-    s = STR_VIEW("  [ user=alice , admin=bob ]  ");
-    s = view_strip(s);
-    s = view_between(s, STR_VIEW("["), STR_VIEW("]"));
+  str_view_t s;
+  s = STR_VIEW("  [ user=alice , admin=bob ]  ");
+  s = view_strip(s);
+  s = view_between(s, STR_VIEW("["), STR_VIEW("]"));
 
-    str_view_t arr[10];
-    int count = view_array_fill(arr, sizeof(arr) / sizeof(arr[0]), s, STR_VIEW(","));
-    assert(count == 2); // 2 tokens
-    s = view_strip(arr[0]);
-    assert(memcmp(s.data, "user=alice", 10) == 0);
+  str_view_t arr[10];
+  int count = view_array_fill(arr, sizeof(arr) / sizeof(arr[0]), s, STR_VIEW(","));
+  assert(count == 2); // 2 tokens
+  s = view_strip(arr[0]);
+  assert(memcmp(s.data, "user=alice", 10) == 0);
 
-    str_buf_t out = STR_BUF(32);
-    buf_append(&out, STR_VIEW("ACTIVE: "));
-    
-    buf_append(&out, s);
-    buf_to_upper(&out);
-    buf_append(&out, STR_VIEW("\0")); // Append null terminator for printing
+  str_buf_t out = STR_BUF(32);
+  buf_append(&out, STR_VIEW("ACTIVE: "));
 
-    str_view_t result = view_buf(&out);
-    printf("%s\n", result.data); // Output: ACTIVE: USER=ALICE
- 
+  buf_append(&out, s);
+  buf_to_upper(&out);
+  buf_append(&out, STR_VIEW("\0")); // Append null terminator for printing
+
+  str_view_t result = view_buf(&out);
+  printf("%s\n", result.data); // Output: ACTIVE: USER=ALICE
 }
-
 
 // ============================================================================
 // 1. View & Buffer Creation & Comparison
