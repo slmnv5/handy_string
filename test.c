@@ -214,6 +214,7 @@ static void test_buf_case_conversion(void) {
 // ============================================================================
 
 int main(void) {
+  test_demo();
   test_view_creation();
   test_compare_view();
   test_view_find();
