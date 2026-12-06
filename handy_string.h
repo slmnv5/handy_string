@@ -55,7 +55,7 @@ str_view_t view_find(str_view_t haystack, str_view_t needle);
  * First found substring between two marker views or an empty view.
  * @return A new str_view_t.
  */
-str_view_t view_between(str_view_t src, str_view_t m1, str_view_t m2);
+str_view_t view_between(str_view_t s, str_view_t m1, str_view_t m2);
 
 void buf_to_upper(str_buf_t *buf);
 
@@ -71,7 +71,7 @@ str_view_t view_strip(str_view_t s);
  * Appends a string view to a string buffer, updating its length.
  * @return true on success, false on failure/overflow.
  */
-bool buf_append(str_buf_t *buf, const str_view_t src);
+bool buf_append(str_buf_t *buf, const str_view_t s);
 
 /**
  * Splits a string view into an array of string views using a delimiter view.
@@ -142,17 +142,17 @@ str_view_t view_find(str_view_t haystack, str_view_t needle) {
   return (str_view_t){.data = NULL, .len = 0};
 }
 
-str_view_t view_between(str_view_t src, str_view_t m1, str_view_t m2) {
-  ASSERT_VIEW_VALID(src);
+str_view_t view_between(str_view_t s, str_view_t m1, str_view_t m2) {
+  ASSERT_VIEW_VALID(s);
   ASSERT_VIEW_VALID(m1);
   ASSERT_VIEW_VALID(m2);
 
-  str_view_t match1 = view_find(src, m1);
+  str_view_t match1 = view_find(s, m1);
   if (match1.len == 0) return (str_view_t){.data = NULL, .len = 0};
 
   // Advance past the first marker
   const char *start = match1.data + m1.len;
-  size_t remaining_len = (src.data + src.len) - start;
+  size_t remaining_len = (s.data + s.len) - start;
   str_view_t remainder = {.data = start, .len = remaining_len};
 
   // Find the second marker in the remainder
@@ -194,8 +194,8 @@ str_view_t view_strip(str_view_t s) {
   return s;
 }
 
-bool buf_append(str_buf_t *buf, const str_view_t src) {
-  ASSERT_VIEW_VALID(src);
+bool buf_append(str_buf_t *buf, const str_view_t s) {
+  ASSERT_VIEW_VALID(s);
   if (!buf) {
     return false;
   }
@@ -205,17 +205,17 @@ bool buf_append(str_buf_t *buf, const str_view_t src) {
     return false;
   }
 
-  if (!src.len) {
+  if (!s.len) {
     return true;
   }
 
   size_t available = buf->capacity - buf->len;
-  if (src.len > available) {
+  if (s.len > available) {
     return false;
   }
 
-  memmove(buf->data + buf->len, src.data, src.len);
-  buf->len += src.len;
+  memmove(buf->data + buf->len, s.data, s.len);
+  buf->len += s.len;
 
   return true;
 }
