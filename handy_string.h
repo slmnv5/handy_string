@@ -171,12 +171,12 @@ str_view_t view_strip(str_view_t s) {
   return s;
 }
 
-bool str_view_append(char dest[], size_t capacity, size_t *cur_len, const str_view_t src) {
-  if (!dest || !cur_len || *cur_len > capacity) {
+bool buf_append(str_buf_t *buf, const str_view_t src) {
+  if (!buf || !buf->capacity || buf->len >= buf->capacity) {
     return false;
   }
 
-  if (!src.data || src.len == 0) {
+  if (!src.len) {
     return true;
   }
 
