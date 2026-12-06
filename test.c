@@ -95,17 +95,17 @@ static void test_str_view_array_fill(void) {
   int count;
 
   // Empty input yields 0 items
-  assert(str_view_array_fill(arr, 4, STR_VIEW(""), STR_VIEW(",")) == 0);
-  assert(str_view_array_fill(arr, 4, (str_view_t){NULL, 0}, STR_VIEW(",")) == 0);
+  assert(view_array_fill(arr, 4, STR_VIEW(""), STR_VIEW(",")) == 0);
+  assert(view_array_fill(arr, 4, (str_view_t){NULL, 0}, STR_VIEW(",")) == 0);
 
   // Multi-char delimiter split
-  count = str_view_array_fill(arr, 4, STR_VIEW("user||pass||admin"), STR_VIEW("||"));
+  count = view_array_fill(arr, 4, STR_VIEW("user||pass||admin"), STR_VIEW("||"));
   assert(count == 3);
   assert(arr[0].len == 4);
   assert(memcmp(arr[2].data, "admin", 5) == 0);
 
   // Consecutive delimiters yield empty views
-  count = str_view_array_fill(arr, 4, STR_VIEW(",,,"), STR_VIEW(","));
+  count = view_array_fill(arr, 4, STR_VIEW(",,,"), STR_VIEW(","));
   assert(count == 4);
   assert(arr[0].len == 0);
   assert(arr[3].len == 0);
