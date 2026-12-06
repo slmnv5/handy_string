@@ -78,7 +78,7 @@ bool buf_append(str_buf_t *buf, const str_view_t s);
  * @param arr Pointer to an array of str_view_t to fill.
  * @return Count of string views in array. -1 if error (e.g., invalid list pointer).
  */
-int str_view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_view_t delim);
+int view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_view_t delim);
 
 #endif // HANDY_STRING_H
 
@@ -220,7 +220,7 @@ bool buf_append(str_buf_t *buf, const str_view_t s) {
   return true;
 }
 
-int str_view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_view_t delim) {
+int view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_view_t delim) {
   ASSERT_VIEW_VALID(input);
   ASSERT_VIEW_VALID(delim);
 

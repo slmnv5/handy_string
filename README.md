@@ -41,16 +41,21 @@ Creates a zero-initialized, stack-backed `str_buf_t` with `capacity == size` (al
 
 int main(void) {
     // Always initialize views and buffers with STR_VIEW and STR_BUF
-    str_view_t raw = STR_VIEW("  [user=alice]  ");
-    str_view_t trimmed = view_strip(raw);
-    str_view_t inner = view_between(trimmed, STR_VIEW("["), STR_VIEW("]"));
+    str_view_t s;
+    s = STR_VIEW("  [ user=alice , admin=bob ]  ");
+    s = view_strip(s);
+    s = view_between(s, STR_VIEW("["), STR_VIEW("]"));
 
+    str_view_t arr[10];
+    int count = view_array_fill(arr, sizof(arr), s), STR_VIEW(","));
+    assert(count == 2); // 2 tokens
+    
     str_buf_t out = STR_BUF(32);
     buf_append(&out, STR_VIEW("ACTIVE: "));
-    buf_append(&out, inner);
+    s = view_strip(arr[0]);
+    buf_append(&out, s);
     buf_to_upper(&out);
 
-    // Print non-null-terminated slices using %.*s
     str_view_t result = view_buf(&out);
     printf("%.*s\n", (int)result.len, result.data); // Output: ACTIVE: USER=ALICE
     return 0;
@@ -95,7 +100,7 @@ int main(void) {
 * `view_find(haystack, needle)` — Finds the first occurrence of `needle` inside `haystack`. Returns `{NULL, 0}` if not found.
 * `view_between(s, m1, m2)` — Extracts the slice from `s` strictly between markers `m1` and `m2`. Returns `{NULL, 0}` if not found.
 * `view_strip(s)` — Trims leading and trailing ASCII whitespace (`' '`, `\t`, `\r`, `\n`, `\v`, `\f`) without modifying underlying memory.
-* `str_view_array_fill(arr, arr_size, input, delim)` — Splits `input` by `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid arguments or array overflow.
+* `view_array_fill(arr, arr_size, input, delim)` — Splits `input` by `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid arguments or array overflow.
 
 ### Buffers (`str_buf_t` — Mutable, Non-Null-Terminated)
 
@@ -103,7 +108,28 @@ int main(void) {
 * `buf_to_upper(buf)` — Converts `buf->len` bytes to ASCII uppercase in place.
 * `buf_to_lower(buf)` — Converts `buf->len` bytes to ASCII lowercase in place.
 
----
+
+
+### Using it with C Standard Library
+
+Because `str_view_t` and `str_buf_t` are **not** null-terminated, keep these patterns in mind when interacting with standard C functions:
+
+* **Printing with `printf`:** Use the `%.*s` format specifier and cast `len` to `int`:
+  ```c
+  printf("Slice: %.*s\n", (int)view.len, view.data);
+  ```
+* **Wrapping external C strings (`argv`, `getenv`, etc.):** Use `view_str(c_str, max_len)` to safely bound the scan length:
+  ```c
+  str_view_t arg = view_str(argv[1], 256);
+  ```
+* **Passing to APIs requiring `\0` (e.g., `fopen`, `atoi`):** Append a single `'\0'` byte into a `str_buf_t` before passing `buf.data`:
+  ```c
+  str_buf_t path = STR_BUF(256);
+  if (buf_append(&path, file_slice) && buf_append(&path, STR_VIEW("\0"))) {
+      FILE *f = fopen(path.data, "r");
+  }
+  ```
+
 
 ## Building & Running Tests
 
