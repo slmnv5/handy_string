@@ -23,11 +23,10 @@ Creates a read-only `str_view_t` from a **string literal** at compile time.
 
 ### 2. `STR_BUF(size)`
 Creates and zeroes a stack allocated `str_buf_t` with `capacity == size` (all `size` bytes are usable, no byte is reserved for `\0`).
-* **Rule (Same-Scope Lifetime):** `STR_BUF(size)` allocates array on stack that exists  only in the enclosing code block.
-* **Safe:** Declaring `str_buf_t buf = STR_BUF(64);` at the top of a function and passing `&buf` **down** into functions.
-* **Unsafe:** Returning `STR_BUF(size)` from a function, assigning `buf = STR_BUF(size)` inside a code block and using `buf` outside of that block.
+* **Rule (Same-Scope Lifetime):** `buf = STR_BUF(64);` allocates array on stack and exists only in the enclosing code block.
+* **Safe:** Declaring `str_buf_t buf = STR_BUF(64);` at the top of a function and passing `&buf` **down** to other functions.
+* **Unsafe:** Returning `STR_BUF(size)` from a function, assigning `buf = STR_BUF(64);` inside a code block and using `buf` outside of that block.
 
----
 
 ## Quick Start
 
@@ -75,14 +74,14 @@ static void test_demo(void) {
 
 ### Macros
 
-* `STR_VIEW(literal)` - Wraps a string literal in a `str_view_t` at compile time
-* `STR_BUF(size)` - Creates and zeroes a stack allocated `str_buf_t` of capacity `size`
+* `STR_VIEW(literal)` - Wraps a string literal in a `str_view_t` at compile time.
+* `STR_BUF(size)` - Creates, zeroes a stack allocated `str_buf_t` of capacity `size` at compile time.
 
 ### Views (`str_view_t` — Read-Only Slices)
 
 * `view_str(s, max_len)` — Returns a view referencing a null-terminated C string `s`, scanning for `\0` up to `max_len` bytes.
 * `view_buf(buf)` — Returns a view referencing the active contents of a `buf`.
-* `compare_view(a, b)` — Lexicographically compares two views; returns `-1`, `0`, or `1`.
+* `compare_view(a, b)` — Compares two views; returns `-1`, `0`, or `1`.
 * `view_find(haystack, needle)` — Returns the first occurrence of `needle` inside `haystack`. Returns empty view (`{NULL, 0}`) if not found.
 * `view_between(s, m1, m2)` — Returns the slice from view `s` strictly between markers `m1` and `m2`. Returns empty view (`{NULL, 0}`) if not found.
 * `view_strip(s)` — Trims in place leading and trailing whitespace from view `s` and returns it.
