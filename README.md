@@ -74,8 +74,8 @@ static void test_demo(void) {
 
 ### Macros
 
-* `STR_VIEW(literal)` - Wraps a string literal in a `str_view_t` at compile time.
-* `STR_BUF(size)` - Creates, zeroes a stack allocated `str_buf_t` of capacity `size` at compile time.
+* `STR_VIEW(literal)` - Wraps a string literal in a `str_view_t`.
+* `STR_BUF(size)` - Creates, zeroes a stack allocated `str_buf_t` of capacity `size`.
 
 ### Views (`str_view_t` — Read-Only Slices)
 
@@ -89,7 +89,7 @@ static void test_demo(void) {
 
 ### Buffers (`str_buf_t` — Mutable, Non-Null-Terminated)
 
-* `buf_append(buf, s)` — Appends view `s` to `buf`. Returns `false` if `buf` is invalid or `s.len` exceeds remaining capacity.
+* `buf_append(buf, s)` — Appends view `s` to `buf`. Returns `false` on invalid arguments or array overflow.
 * `buf_to_upper(buf)` — Converts `buf->len` bytes to ASCII uppercase in place.
 * `buf_to_lower(buf)` — Converts `buf->len` bytes to ASCII lowercase in place.
 
