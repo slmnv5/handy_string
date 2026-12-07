@@ -117,10 +117,10 @@ Because `str_view_t` and `str_buf_t` are **not** null-terminated, keep this rule
 
 ## Building & Running Tests
 
-Script to compile and runs tests:
+Script to compile and run tests:
 
 ```sh
 ./test.sh
 ```
 
-See `test.c` for complete unit tests and examples.
+See `test.c` for unit tests and examples.
