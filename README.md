@@ -2,10 +2,6 @@
 
 `handy_string` is a single-header, zero-heap-allocation C library that implements fat-pointer strings using two lightweight structures: read-only slices (`str_view_t`) and fixed-capacity mutable buffers (`str_buf_t`). It eliminates null-terminator (`\0`) reliance, `O(N)` length scans, and common buffer-overflow pitfalls.
 
----
-
-## Why Fat Pointer Strings?
-
 Standard C strings (`char *`) store only a starting address and scan sequentially for `\0` to find where the string ends. Fat-pointer strings store the pointer alongside the exact byte length (`len`), enabling safe, zero-copy slicing and full-capacity buffer operations without reserving space for `\0`.
 
 | Feature | Standard C String (`char *`) | Fat Pointer String (`str_view_t` / `str_buf_t`) |
