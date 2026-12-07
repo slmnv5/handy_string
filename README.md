@@ -22,14 +22,14 @@ Standard C strings (`char *`) store only a starting address and scan sequentiall
 **Always use `STR_VIEW` and `STR_BUF` to define views and buffers** rather than constructing raw struct literals by hand. Both macros guarantee valid internal invariants (`data == NULL` implies `len == 0`, and `len <= capacity`) that the library verifies with `assert()`.
 
 ### 1. `STR_VIEW(literal)`
-Creates a read-only `str_view_t` from a **string literal** at compile time (`O(1)`).
-* **Rule:** Pass string literals (`"..."`) only—never `char *` variables. String literals live in static read-only memory for the entire lifetime of the program, so views created with `STR_VIEW` can be safely returned from functions or stored globally.
+Creates a read-only `str_view_t` from a **string literal** at compile time.
+* **Rule:** Pass string literals (`"..."`) only, never pass `char *` variables, for later there is a function. Views created with `STR_VIEW` can be safely returned from functions or stored globally.
 
 ### 2. `STR_BUF(size)`
-Creates a zero-initialized, stack-backed `str_buf_t` with `capacity == size` (all `size` bytes are usable; no byte is reserved for `\0`).
-* **Rule (Same-Scope Lifetime):** `STR_BUF(size)` allocates a temporary stack array (`(char[(size)]){0}`) tied to the enclosing `{ ... }` block where it is defined.
+Creates and zeroes a stack allocated `str_buf_t` with `capacity == size` (all `size` bytes are usable, no byte is reserved for `\0`).
+* **Rule (Same-Scope Lifetime):** `STR_BUF(size)` allocates array on stack that exists  only in the enclosing code block.
 * **Safe:** Declaring `str_buf_t buf = STR_BUF(64);` at the top of a function and passing `&buf` **down** into functions.
-* **Unsafe:** Returning `STR_BUF(size)` from a function, or assigning `buf = STR_BUF(size);` inside an `if`/`for` block and using `buf` outside that block.
+* **Unsafe:** Returning `STR_BUF(size)` from a function, assigning `buf = STR_BUF(size)` inside a code block and using `buf` outside of that block.
 
 ---
 
@@ -62,11 +62,9 @@ static void test_demo(void) {
 
 ## Installation & Setup
 
-`handy_string.h` is a single-header library (stb-style):
-
 1. Copy `handy_string.h` into your project's include directory.
 2. Include `"handy_string.h"` in any source file that needs it.
-3. In **exactly one** `.c` file (e.g., `handy_string.c`), define `HANDY_STRING_IMPLEMENTATION` before including the header:
+3. Add file `handy_string.c` (shown below) to compile command of your project.
 
 ```c
 #ifdef HANDY_STRING_IMPLEMENTATION
@@ -77,38 +75,33 @@ static void test_demo(void) {
 #endif
 ```
 
----
-
 ## API Reference
 
 ### Macros
 
-| Macro | Description |
-| :--- | :--- |
-| `STR_VIEW(literal)` | Wraps a string literal in a `str_view_t` at compile time (`O(1)`). |
-| `STR_BUF(size)` | Creates a zeroed, stack-backed `str_buf_t` of capacity `size` in the current scope. |
+* `STR_VIEW(literal)` - Wraps a string literal in a `str_view_t` at compile time
+* `STR_BUF(size)` - Creates and zeroes a stack allocated `str_buf_t` of capacity `size`
 
 ### Views (`str_view_t` — Read-Only Slices)
 
-* `view_str(str, max_len)` — Creates a view from a null-terminated C string, scanning for `\0` up to at most `max_len` bytes.
-* `view_buf(buf)` — Creates a read-only `str_view_t` referencing the active contents of a `str_buf_t`.
+* `view_str(s, max_len)` — Returns a view referencing a null-terminated C string `s`, scanning for `\0` up to `max_len` bytes.
+* `view_buf(buf)` — Returns a view referencing the active contents of a `buf`.
 * `compare_view(a, b)` — Lexicographically compares two views; returns `-1`, `0`, or `1`.
-* `view_find(haystack, needle)` — Finds the first occurrence of `needle` inside `haystack`. Returns `{NULL, 0}` if not found.
-* `view_between(s, m1, m2)` — Extracts the slice from `s` strictly between markers `m1` and `m2`. Returns `{NULL, 0}` if not found.
-* `view_strip(s)` — Trims leading and trailing ASCII whitespace (`' '`, `\t`, `\r`, `\n`, `\v`, `\f`) without modifying underlying memory.
-* `view_array_fill(arr, arr_size, input, delim)` — Splits `input` by `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid arguments or array overflow.
+* `view_find(haystack, needle)` — Returns the first occurrence of `needle` inside `haystack`. Returns empty view (`{NULL, 0}`) if not found.
+* `view_between(s, m1, m2)` — Returns the slice from view `s` strictly between markers `m1` and `m2`. Returns empty view (`{NULL, 0}`) if not found.
+* `view_strip(s)` — Trims in place leading and trailing whitespace from view `s` and returns it.
+* `view_array_fill(arr, arr_size, input, delim)` — Splits view `input` by view `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid arguments or array overflow.
 
 ### Buffers (`str_buf_t` — Mutable, Non-Null-Terminated)
 
-* `buf_append(buf, s)` — Appends `s` onto `buf` in `O(1)` time (safe for overlapping self-appends via `memmove`). Returns `false` if `buf` is invalid or `s.len` exceeds remaining capacity.
+* `buf_append(buf, s)` — Appends view `s` to `buf`. Returns `false` if `buf` is invalid or `s.len` exceeds remaining capacity.
 * `buf_to_upper(buf)` — Converts `buf->len` bytes to ASCII uppercase in place.
 * `buf_to_lower(buf)` — Converts `buf->len` bytes to ASCII lowercase in place.
 
 
-
 ### Using it with C Standard Library
 
-Because `str_view_t` and `str_buf_t` are **not** null-terminated, keep these patterns in mind when interacting with standard C functions:
+Because `str_view_t` and `str_buf_t` are **not** null-terminated, keep this rules in mind when interacting with standard C functions:
 
 * **Printing with `printf`:** Use the `%.*s` format specifier and cast `len` to `int`:
   ```c
@@ -129,10 +122,10 @@ Because `str_view_t` and `str_buf_t` are **not** null-terminated, keep these pat
 
 ## Building & Running Tests
 
-Compile with any C99+ compiler (GCC/Clang defaults work with no special flags required):
+Script to compile and runs tests:
 
 ```sh
 ./test.sh
 ```
 
-See `test.c` for complete unit tests and edge-case examples.
+See `test.c` for complete unit tests and examples.
