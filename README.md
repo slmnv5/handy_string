@@ -58,7 +58,7 @@ static void test_demo(void) {
 ## Installation & Setup
 
 1. Copy `handy_string.h` into your project's include directory.
-2. Include `"handy_string.h"` in any source file that needs it.
+2. Include `handy_string.h` in any source file that needs it.
 3. Add file `handy_string.c` (shown below) to compile command of your project.
 
 ```c
@@ -90,8 +90,8 @@ static void test_demo(void) {
 ### Buffers (`str_buf_t` — Mutable, Non-Null-Terminated)
 
 * `buf_append(buf, s)` — Appends view `s` to `buf`. Returns `false` on invalid arguments or array overflow.
-* `buf_to_upper(buf)` — Converts `buf->len` bytes to ASCII uppercase in place.
-* `buf_to_lower(buf)` — Converts `buf->len` bytes to ASCII lowercase in place.
+* `buf_to_upper(buf)` — Converts `buf` to ASCII uppercase in place.
+* `buf_to_lower(buf)` — Converts `buf` to ASCII lowercase in place.
 
 
 ### Using it with C Standard Library
