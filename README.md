@@ -1,4 +1,4 @@
-# handy_string — Lightweight Fat-Pointer String Library for C
+# handy_string — Lightweight String Library for C
 
 `handy_string` is a single-header, zero-heap-allocation C library that implements fat-pointer strings using two lightweight structures: read-only slices (`str_view_t`) and fixed-capacity mutable buffers (`str_buf_t`). It eliminates null-terminator (`\0`) reliance, `O(N)` length scans, and common buffer-overflow pitfalls.
 
