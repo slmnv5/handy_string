@@ -6,26 +6,26 @@ Standard C strings (`char *`) store only a starting address and scan sequentiall
 
 | Feature | Standard C String (`char *`) | Fat Pointer String (`str_view_t` / `str_buf_t`) |
 | :--- | :--- | :--- |
-| **Length Retrieval** | **O(N)** Must scan sequentially via `strlen`. | **O(1)** Stored directly as metadata. |
-| **Slicing / Substrings** | **Hard.** Requires heap allocation or mutating with `\0`. | **Easy.** Adjusts pointer and length without touching memory. |
-| **Memory Safety** | **Low.** Prone to buffer overflows and out-of-bounds reads. | **High.** Bounds are verified against explicit capacities and lengths. |
-| **Binary Data** | **No.** Any `\0` byte truncates the string early. | **Yes.** Handles arbitrary byte lengths safely, including embedded `\0`. |
+| Length Retrieval | O(N) Must scan sequentially via `strlen`. | O(1) Stored directly as metadata. |
+| Slicing / Substrings | Hard. Requires heap allocation or mutating with `\0`. | Easy. Adjusts pointer and length without touching memory. |
+| Memory Safety | Low. Prone to buffer overflows and out-of-bounds reads. | High. Bounds are verified against explicit capacities and lengths. |
+| Binary Data | No. Any `\0` byte truncates the string early. | Yes. Handles arbitrary byte lengths safely, including embedded `\0`. |
 
 ---
 
 ## Always Initialize with the Two Helper Macros
 
-**Always use `STR_VIEW` and `STR_BUF` to define views and buffers** rather than constructing raw struct literals by hand. Both macros guarantee valid internal invariants (`data == NULL` implies `len == 0`, and `len <= capacity`) that the library verifies with `assert()`.
+Always use `STR_VIEW` and `STR_BUF` to define views and buffers rather than constructing raw struct literals by hand. Both macros guarantee valid internal invariants (`data == NULL` implies `len == 0`, and `len <= capacity`) that the library verifies with `assert()`.
 
 ### 1. `STR_VIEW(literal)`
-Creates a read-only `str_view_t` from a **string literal** at compile time.
-* **Rule:** Pass string literals (`"..."`) only, never pass `char *` variables, for later there is a function. Views created with `STR_VIEW` can be safely returned from functions or stored globally.
+Creates a read-only `str_view_t` from a string literal at compile time.
+* Rule: Pass string literals (`"..."`) only, never pass `char *` variables, for later there is a function. Views created with `STR_VIEW` can be safely returned from functions or stored globally.
 
 ### 2. `STR_BUF(size)`
 Creates and zeroes a stack allocated `str_buf_t` with `capacity == size` (all `size` bytes are usable, no byte is reserved for `\0`).
-* **Rule (Same-Scope Lifetime):** `buf = STR_BUF(64);` allocates array on stack and exists only in the enclosing code block.
-* **Safe:** Declaring `str_buf_t buf = STR_BUF(64);` at the top of a function and passing `&buf` **down** to other functions.
-* **Unsafe:** Returning `STR_BUF(size)` from a function, assigning `buf = STR_BUF(64);` inside a code block and using `buf` outside of that block.
+* Rule (Same-Scope Lifetime): `buf = STR_BUF(64);` allocates array on stack and exists only in the enclosing code block.
+* Safe: Declaring `str_buf_t buf = STR_BUF(64);` at the top of a function and passing `&buf` down to other functions.
+* Unsafe: Returning `STR_BUF(size)` from a function, assigning `buf = STR_BUF(64);` inside a code block and using `buf` outside of that block.
 
 
 ## Quick Start
@@ -96,17 +96,17 @@ static void test_demo(void) {
 
 ### Using it with C Standard Library
 
-Because `str_view_t` and `str_buf_t` are **not** null-terminated, keep this rules in mind when interacting with standard C functions:
+Because `str_view_t` and `str_buf_t` are not null-terminated, keep this rules in mind when interacting with standard C functions:
 
-* **Printing with `printf`:** Use the `%.*s` format specifier and cast `len` to `int`:
+* Printing with `printf`: Use the `%.*s` format specifier and cast `len` to `int`:
   ```c
   printf("Slice: %.*s\n", (int)view.len, view.data);
   ```
-* **Wrapping external C strings (`argv`, `getenv`, etc.):** Use `view_str(c_str, max_len)` to safely bound the scan length:
+* Wrapping external C strings (`argv`, `getenv`, etc.): Use `view_str(c_str, max_len)` to safely bound the scan length:
   ```c
   str_view_t arg = view_str(argv[1], 256);
   ```
-* **Passing to APIs requiring `\0` (e.g., `fopen`, `atoi`):** Append a single `'\0'` byte into a `str_buf_t` before passing `buf.data`:
+* Passing to APIs requiring `\0` (e.g., `fopen`, `atoi`): Append a single `'\0'` byte into a `str_buf_t` before passing `buf.data`:
   ```c
   str_buf_t path = STR_BUF(256);
   if (buf_append(&path, file_slice) && buf_append(&path, STR_VIEW("\0"))) {
