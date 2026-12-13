@@ -33,12 +33,13 @@ typedef struct {
 #define STR_BUF(size) ((str_buf_t){.data = (char[(size)]){0}, .len = 0, .capacity = (size)})
 
 /**
- * Creates a null-terminated C-string from view.
-  */ 
+ * Creates a null-terminated C-string from str_view_t.
+ */
 void view_to_str(str_view_t s);
 
 /**
- * Creates a null-terminated C-string from buffer.
+ * Creates a null-terminated C-string from str_buf_t.
+ */
 void buf_to_str(str_buf_t b);
 
 /**
