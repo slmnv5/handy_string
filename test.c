@@ -1,178 +1,227 @@
 #include "handy_string.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
 
-static void report(const char *test_name, bool condition) {
-  printf("[%s] %s\n", condition ? "PASS" : "FAIL", test_name);
+// ============================================================================
+// 0. README demo
+// ============================================================================
+
+static void test_demo(void) {
+  str_view_t s;
+  s = STR_VIEW("  [ user=alice , admin=bob ]  ");
+  s = view_strip(s);
+  s = view_between(s, STR_VIEW("["), STR_VIEW("]"));
+
+  str_view_t arr[10];
+  int count = view_array_fill(arr, sizeof(arr) / sizeof(arr[0]), s, STR_VIEW(","));
+  assert(count == 2); // 2 tokens
+  s = view_strip(arr[0]);
+  assert(memcmp(s.data, "user=alice", 10) == 0);
+
+  str_buf_t out = STR_BUF(32);
+  buf_append(&out, STR_VIEW("ACTIVE: "));
+
+  buf_append(&out, s);
+  buf_to_upper(&out);
+  buf_append(&out, STR_VIEW("\0")); // Append null terminator for printing
+
+  str_view_t result = view_buf(&out);
+  printf("%s\n", result.data); // Output: ACTIVE: USER=ALICE
 }
 
+// ============================================================================
+// 1. View & Buffer Creation & Comparison
+// ============================================================================
+
+static void test_view_creation(void) {
+  // Compile-time literal macro
+  str_view_t v = STR_VIEW("Hello");
+  assert(v.len == 5);
+  assert(memcmp(v.data, "Hello", 5) == 0);
+
+  // view_str: stops at '\0' or max_len
+  assert(view_str("a\0b", 3).len == 1);
+  assert(view_str("abcdef", 3).len == 3);
+  assert(view_str("abc", 0).len == 0);
+  v = view_str(NULL, 100);
+  assert(v.data == NULL);
+  assert(v.len == 0);
+
+  // view_buf: creates view from str_buf_t
+  str_buf_t buf = STR_BUF(8);
+  assert(view_buf(&buf).data == buf.data);
+  assert(view_buf(&buf).len == 0);
+
+  buf_append(&buf, STR_VIEW("a\0b"));
+  v = view_buf(&buf);
+  assert(v.data == buf.data);
+  assert(v.len == 3);
+
+  v = view_buf(NULL);
+  assert(v.data == NULL);
+  assert(v.len == 0);
+}
+
+static void test_compare_view(void) {
+  str_view_t nil = {NULL, 0};
+
+  assert(compare_view(STR_VIEW("app"), view_str("app", 5)) == 0);
+  assert(compare_view(nil, STR_VIEW("")) == 0);
+  assert(compare_view(STR_VIEW("app"), STR_VIEW("apple")) == -1);
+  assert(compare_view(STR_VIEW("apple"), STR_VIEW("app")) == 1);
+  assert(compare_view(STR_VIEW("\x7F"), STR_VIEW("\x80")) == -1);
+}
+
+// ============================================================================
+// 2. Searching, Slicing & Splitting (Read-Only)
+// ============================================================================
+
+static void test_view_find(void) {
+  str_view_t nil = {NULL, 0};
+  str_view_t haystack = STR_VIEW("ababa");
+
+  str_view_t match = view_find(haystack, STR_VIEW("ba"));
+  assert(match.len == 2);
+  assert((match.data - haystack.data) == 1);
+
+  assert(view_find(haystack, haystack).data == haystack.data);
+  assert(view_find(haystack, STR_VIEW("ababab")).data == NULL);
+  assert(view_find(haystack, STR_VIEW("")).data == NULL);
+  assert(view_find(nil, STR_VIEW("a")).data == NULL);
+}
+
+static void test_view_between(void) {
+  str_view_t v = view_between(STR_VIEW("Data [TARGET] end"), STR_VIEW("["), STR_VIEW("]"));
+  assert(v.len == 6);
+  assert(memcmp(v.data, "TARGET", 6) == 0);
+
+  // Adjacent markers yield 0 length
+  v = view_between(STR_VIEW("[]"), STR_VIEW("["), STR_VIEW("]"));
+  assert(v.data != NULL);
+  assert(v.len == 0);
+
+  // Reversed or missing markers return NULL
+  assert(view_between(STR_VIEW("]a["), STR_VIEW("["), STR_VIEW("]")).data == NULL);
+  assert(view_between(STR_VIEW("[abc"), STR_VIEW("["), STR_VIEW("]")).data == NULL);
+}
+
+static void test_view_strip(void) {
+  str_view_t nil = {NULL, 0};
+
+  str_view_t v = view_strip(STR_VIEW(" \t\r\nClean data\v\f "));
+  assert(v.len == 10);
+  assert(memcmp(v.data, "Clean data", 10) == 0);
+
+  assert(view_strip(STR_VIEW("   \t\n  ")).len == 0);
+  assert(view_strip(nil).len == 0);
+}
+
+static void test_str_view_array_fill(void) {
+  str_view_t arr[4];
+  int count;
+
+  // Empty input yields 0 items
+  assert(view_array_fill(arr, 4, STR_VIEW(""), STR_VIEW(",")) == 0);
+  assert(view_array_fill(arr, 4, (str_view_t){NULL, 0}, STR_VIEW(",")) == 0);
+
+  // Multi-char delimiter split
+  count = view_array_fill(arr, 4, STR_VIEW("user||pass||admin"), STR_VIEW("||"));
+  assert(count == 3);
+  assert(arr[0].len == 4);
+  assert(memcmp(arr[2].data, "admin", 5) == 0);
+
+  // Consecutive delimiters yield empty views
+  count = view_array_fill(arr, 4, STR_VIEW(",,,"), STR_VIEW(","));
+  assert(count == 4);
+  assert(arr[0].len == 0);
+  assert(arr[3].len == 0);
+
+  // Missing delimiter yields 1 token
+  count = view_array_fill(arr, 4, STR_VIEW("NoDelim"), STR_VIEW(","));
+  assert(count == 1);
+  assert(arr[0].len == 7);
+
+  // Capacity overflow and NULL guards
+  assert(view_array_fill(arr, 2, STR_VIEW("1,2,3"), STR_VIEW(",")) == -1);
+  assert(view_array_fill(NULL, 4, STR_VIEW("a,b"), STR_VIEW(",")) == -1);
+}
+
+// ============================================================================
+// 3. Buffer Append & In-Place Mutation (str_buf_t)
+// ============================================================================
+
+static void test_buf_append(void) {
+  str_view_t nil = {NULL, 0};
+  str_buf_t buf = STR_BUF(8);
+
+  // Append to empty buffer
+  assert(buf_append(&buf, STR_VIEW("abc")));
+  assert(buf.len == 3);
+  assert(memcmp(buf.data, "abc", 3) == 0);
+
+  // Overlapping self-append (memmove safety)
+  assert(buf_append(&buf, view_buf(&buf)));
+  assert(buf.len == 6);
+  assert(memcmp(buf.data, "abcabc", 6) == 0);
+
+  // Append up to exact 8-byte capacity (6 + 2 = 8 bytes)
+  assert(buf_append(&buf, STR_VIEW("de")));
+  assert(buf.len == 8);
+  assert(memcmp(buf.data, "abcabcde", 8) == 0);
+
+  // Overflow fails and preserves existing content & length
+  assert(!buf_append(&buf, STR_VIEW("f")));
+  assert(buf.len == 8);
+  assert(memcmp(buf.data, "abcabcde", 8) == 0);
+
+  // Empty or NULL source succeeds as no-op
+  str_view_t empty_between = view_between(STR_VIEW("[]"), STR_VIEW("["), STR_VIEW("]"));
+  assert(buf_append(&buf, empty_between));
+  assert(buf_append(&buf, STR_VIEW("")));
+  assert(buf_append(&buf, nil));
+  assert(buf.len == 8);
+
+  // Invalid buffer guards
+  assert(!buf_append(NULL, STR_VIEW("a")));
+
+  str_buf_t null_data_buf = {NULL, 0, 8};
+  assert(!buf_append(&null_data_buf, STR_VIEW("a")));
+
+  str_buf_t zero_cap_buf = {buf.data, 0, 0};
+  assert(!buf_append(&zero_cap_buf, STR_VIEW("a")));
+}
+
+static void test_buf_case_conversion(void) {
+  str_buf_t buf = STR_BUF(8);
+
+  buf_to_upper(NULL);
+  buf_to_lower(NULL);
+
+  // Processes exact buf.len regardless of embedded '\0'
+  assert(buf_append(&buf, STR_VIEW("a\xFFz!\0b")));
+  buf_to_upper(&buf);
+  assert(memcmp(buf.data, "A\xFFZ!\0B", buf.len) == 0);
+
+  buf_to_lower(&buf);
+  assert(memcmp(buf.data, "a\xFFz!\0b", buf.len) == 0);
+}
+
+// ============================================================================
+// Entry Point
+// ============================================================================
+
 int main(void) {
-  printf("--- 1. Testing str_view_t Creation ---\n");
+  test_demo();
+  test_view_creation();
+  test_compare_view();
+  test_view_find();
+  test_view_between();
+  test_view_strip();
+  test_str_view_array_fill();
+  test_buf_append();
+  test_buf_case_conversion();
 
-  // Macro tests
-  str_view_t v_lit = STR_VIEW("Hello World");
-  report("STR_VIEW length test", v_lit.len == 11);
-  report("STR_VIEW data match test", memcmp(v_lit.data, "Hello World", 11) == 0);
-
-  const char raw_string[] = "Test String";
-  str_view_t v_cstr1 = str_view(raw_string, 50);
-  report("str_view length test", v_cstr1.len == 11);
-
-  const char unterminated_arr[] = {'A', 'B', 'C', 'D'};
-  str_view_t v_cstr2 = str_view(unterminated_arr, 4);
-  report("str_view scan unterminated string", v_cstr2.len == 4);
-
-  str_view_t v_null = str_view(NULL, 100);
-  report("str_view NULL test", v_null.data == NULL && v_null.len == 0);
-  printf("\n");
-
-  printf("--- 2. Testing str_view_find ---\n");
-
-  str_view_t haystack = STR_VIEW("The quick brown fox jumps over the lazy dog");
-  str_view_t needle_normal = STR_VIEW("brown");
-  str_view_t needle_missing = STR_VIEW("cat");
-  str_view_t needle_too_long =
-      STR_VIEW("The quick brown fox jumps over the lazy dog match length overflow");
-
-  str_view_t match1 = str_view_find(haystack, needle_normal);
-  report("str_view_find located existing match", match1.data != NULL && match1.len == 5);
-  if (match1.data) {
-    size_t index = (size_t)(match1.data - haystack.data);
-    report("str_view_find calculated correct match offset", index == 10);
-  }
-
-  str_view_t match2 = str_view_find(haystack, needle_missing);
-  report("str_view_find yields empty view on mismatch",
-         compare_str_view(match2, STR_VIEW("")) == 0);
-
-  str_view_t match3 = str_view_find(haystack, needle_too_long);
-  report("str_view_find yields empty view when needle exceeds haystack length",
-         compare_str_view(match3, STR_VIEW("")) == 0);
-
-  str_view_t match4 = str_view_find(haystack, STR_VIEW(""));
-  report("str_view_find handles empty needle find safely",
-         compare_str_view(match4, STR_VIEW("")) == 0);
-  printf("\n");
-
-  printf("--- 3. Testing str_buf_copy ---\n");
-
-  str_buf_t dest_buf = STR_BUF(16);
-
-  // Standard safe copy scenario
-  str_view_t valid_src = STR_VIEW("Fits perfectly");
-  bool cpy_status1 = str_buf_copy(&dest_buf, valid_src);
-  report("str_buf_copy status success", cpy_status1);
-  report("str_buf_copy length is correct", dest_buf.len == 14);
-  report("str_buf_copy null-termination correct", dest_buf.data[dest_buf.len] == '\0');
-  report("str_buf_copy text payload correct", strcmp(dest_buf.data, "Fits perfectly") == 0);
-
-  str_view_t oversized_src =
-      STR_VIEW("This sentence is way too long for a sixteen byte buffer boundary");
-  bool cpy_status2 = str_buf_copy(&dest_buf, oversized_src);
-  report("str_buf_copy error on capacity overflow", !cpy_status2);
-  report("str_buf_copy empties buffer on error", dest_buf.len == 0);
-  report("str_buf_copy null termination on error", dest_buf.data[0] == '\0');
-  printf("\n");
-
-  printf("--- 4. Testing str_view_between ---\n");
-
-  str_view_t text_payload = STR_VIEW("Data containing [TARGET_VALUE] inside");
-  str_view_t mark_left = STR_VIEW("[");
-  str_view_t mark_right = STR_VIEW("]");
-
-  str_view_t v1 = str_view_between(text_payload, mark_left, mark_right);
-  report("str_view_between match", strncmp(v1.data, "TARGET_VALUE", strlen("TARGET_VALUE")) == 0);
-
-  str_view_t bad_right_mark = STR_VIEW("}");
-  str_view_t v2 = str_view_between(text_payload, mark_left, bad_right_mark);
-  report("str_view_between not found", v2.len == 0 && v2.data == NULL);
-  printf("\n");
-
-  printf("--- 5. Testing str_buf_to_upper_case ---\n");
-
-  str_buf_t case_buf = STR_BUF(32);
-  str_buf_copy(&case_buf, STR_VIEW("MixedCase_123_stRInG"));
-
-  str_buf_to_upper(&case_buf);
-  report("str_buf_to_upper_case length remains constant", case_buf.len == 20);
-  report("str_buf_to_upper_case conversion result check",
-         strcmp(case_buf.data, "MIXEDCASE_123_STRING") == 0);
-  printf("\n");
-
-  printf("--- 6. Testing str_view_strip ---\n");
-
-  str_view_t raw_spaces_view = STR_VIEW("   \t  Clean data wrapper   \n ");
-  str_view_t stripped_view = str_view_strip(raw_spaces_view);
-
-  report("str_view_strip shrinks length properly", stripped_view.len == 18);
-
-  // Copy the stripped view results into a mutable container to verify its content via string
-  // matching
-  str_buf_t strip_final_buf = STR_BUF(32);
-  str_buf_copy(&strip_final_buf, stripped_view);
-
-  report("str_view_strip exact match", strcmp(strip_final_buf.data, "Clean data wrapper") == 0);
-
-  // Check extreme case of parsing an entire line of whitespace characters
-  str_view_t all_whitespaces = STR_VIEW("    \t\n   ");
-  str_view_t clean_empty_view = str_view_strip(all_whitespaces);
-  report("str_view_strip on pure whitespace returns empty view", clean_empty_view.len == 0);
-  printf("\n");
-
-  printf("--- 7. Testing str_view_array_fill ---\n");
-
-  str_view_t arr[5];
-  size_t cap = 5;
-  int res;
-
-  // Test A: Standard Multi-character Delimiter Split
-  str_view_t input_normal = {.data = "user||pass||admin", .len = 17};
-  str_view_t delim_normal = {.data = "||", .len = 2};
-
-  res = str_view_array_fill(arr, cap, input_normal, delim_normal);
-  report("Split count validation", res == 3);
-
-  report("Split (token 1)", strncmp(arr[0].data, "user", strlen("user")) == 0);
-  report("Split (token 2)", strncmp(arr[1].data, "pass", strlen("pass")) == 0);
-  report("Split (token 3)", strncmp(arr[2].data, "admin", strlen("admin")) == 0);
-
-  str_view_t input_edge = {.data = ",hello,", .len = 7};
-  str_view_t delim_edge = {.data = ",", .len = 1};
-
-  res = str_view_array_fill(arr, cap, input_edge, delim_edge);
-  report("Split count validation", res == 3);
-  report("Split empty slice", arr[0].len == 0);
-  report("Split data", strncmp(arr[1].data, "hello", strlen("hello")) == 0);
-  report("Split empty slice", arr[2].len == 0);
-
-  str_view_t input_overflow = {.data = "1,2,3,4,5,6", .len = 11};
-  str_view_t delim_overflow = {.data = ",", .len = 1};
-  str_view_t tiny_arr[3];
-  res = str_view_array_fill(tiny_arr, 3, input_overflow, delim_overflow);
-  report("Split handles buffer overflow bounds failure", res == -1);
-  printf("\n");
-
-  printf("--- 8. Testing Edge Case Splitting ---\n");
-
-  str_view_t edge_arr[4];
-  str_view_t pure_delim_input = STR_VIEW(",,,");
-  str_view_t comma_delim = STR_VIEW(",");
-
-  res = str_view_array_fill(edge_arr, 4, pure_delim_input, comma_delim);
-  report("Split consecutive delimiters and count", res == 4);
-
-  str_view_t missing_delim = STR_VIEW("NoDelimHere");
-  res = str_view_array_fill(edge_arr, 4, missing_delim, comma_delim);
-  report("Split returns single token when delimiter is empty", res == 1);
-  report("Token matches original string length", edge_arr[0].len == 11);
-  printf("\n");
-
-  printf("--- 9. Testing Null Pointer Handling ---\n");
-
-  str_view_t empty_view1 = {.data = NULL, .len = 0};
-
-  report("Compare two empty views", compare_str_view(empty_view1, STR_VIEW("")) == 0);
-  report("Compare empty and non empty views", compare_str_view(empty_view1, STR_VIEW("A")) < 0);
-
-  printf("\n");
-
+  printf("All tests passed!\n");
   return 0;
 }
