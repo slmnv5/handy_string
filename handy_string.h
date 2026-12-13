@@ -101,15 +101,14 @@ const char *view_to_str(str_view_t s) {
   return buf.data;
   }
 
-void buf_print(str_buf_t b) {
-  if (b.data == NULL || b.len == 0) {
-    printf("<empty> (cap=%zu)", b.capacity);
-    return;
-  }
-  size_t show = b.len < 32 ? b.len : 32;
-  printf("\"%.*s%s\" (len=%zu, cap=%zu)", (int)show, b.data, b.len > show ? "..." : "", b.len,
-         b.capacity);
-}
+const char* buf_to_str(str_buf_t b) {
+  str_buf_t buf = STR_BUF(b.len + 1);
+  buf_append(&buf, view_from_buf(&b));
+  buf.data[buf.len] = '\0';
+  return buf.data;
+} 
+  
+
 
 str_view_t view_from_str(const char *str, size_t max_len) {
   if (!str) return (str_view_t){.data = NULL, .len = 0};
