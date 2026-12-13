@@ -32,23 +32,27 @@ typedef struct {
 // Helper macro for creating string buffers from size. Exists only locally!
 #define STR_BUF(size) ((str_buf_t){.data = (char[(size)]){0}, .len = 0, .capacity = (size)})
 
-// print view, no new line
-void view_print(str_view_t s);
-// print buffer, no new line
-void buf_print(str_buf_t b);
+/**
+ * Creates a null-terminated C-string from view.
+  */ 
+void view_to_str(str_view_t s);
+
+/**
+ * Creates a null-terminated C-string from buffer.
+void buf_to_str(str_buf_t b);
 
 /**
  * Creates a str_view_t from a null-terminated C-string.
  * Scans for '\0', but reads no more than max_len bytes.
  */
-str_view_t view_str(const char *str, size_t max_len);
+str_view_t view_from_str(const char *str, size_t max_len);
 
 /**
  * Creates a str_view_t from str_buf_t.
  */
-str_view_t view_buf(const str_buf_t *buf);
+str_view_t view_from_buf(const str_buf_t *buf);
 
-int compare_view(str_view_t a, str_view_t b);
+int compare_views(str_view_t a, str_view_t b);
 
 /**
  * Finds the first occurrence of a needle view in a haystack view.
@@ -108,7 +112,7 @@ void buf_print(str_buf_t b) {
          b.capacity);
 }
 
-str_view_t view_str(const char *str, size_t max_len) {
+str_view_t view_from_str(const char *str, size_t max_len) {
   if (!str) return (str_view_t){.data = NULL, .len = 0};
   size_t l = 0;
   while (l < max_len && str[l] != '\0') {
@@ -117,12 +121,12 @@ str_view_t view_str(const char *str, size_t max_len) {
   return (str_view_t){.data = str, .len = l};
 }
 
-str_view_t view_buf(const str_buf_t *buf) {
+str_view_t view_from_buf(const str_buf_t *buf) {
   if (!buf) return (str_view_t){.data = NULL, .len = 0};
   return (str_view_t){.data = buf->data, .len = buf->len};
 }
 
-int compare_view(str_view_t a, str_view_t b) {
+int compare_views(str_view_t a, str_view_t b) {
 
   size_t min_len = (a.len < b.len) ? a.len : b.len;
   if (min_len > 0) {

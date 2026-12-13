@@ -26,7 +26,7 @@ static void test_demo(void) {
   buf_to_upper(&out);
   buf_append(&out, STR_VIEW("\0")); // Append null terminator for printing
 
-  str_view_t result = view_buf(&out);
+  str_view_t result = view_from_buf(&out);
   printf("%s\n", result.data); // Output: ACTIVE: USER=ALICE
 }
 
@@ -41,24 +41,24 @@ static void test_view_creation(void) {
   assert(memcmp(v.data, "Hello", 5) == 0);
 
   // view_str: stops at '\0' or max_len
-  assert(view_str("a\0b", 3).len == 1);
-  assert(view_str("abcdef", 3).len == 3);
-  assert(view_str("abc", 0).len == 0);
-  v = view_str(NULL, 100);
+  assert(view_from_str("a\0b", 3).len == 1);
+  assert(view_from_str("abcdef", 3).len == 3);
+  assert(view_from_str("abc", 0).len == 0);
+  v = view_from_str(NULL, 100);
   assert(v.data == NULL);
   assert(v.len == 0);
 
   // view_buf: creates view from str_buf_t
   str_buf_t buf = STR_BUF(8);
-  assert(view_buf(&buf).data == buf.data);
-  assert(view_buf(&buf).len == 0);
+  assert(view_from_buf(&buf).data == buf.data);
+  assert(view_from_buf(&buf).len == 0);
 
   buf_append(&buf, STR_VIEW("a\0b"));
-  v = view_buf(&buf);
+  v = view_from_buf(&buf);
   assert(v.data == buf.data);
   assert(v.len == 3);
 
-  v = view_buf(NULL);
+  v = view_from_buf(NULL);
   assert(v.data == NULL);
   assert(v.len == 0);
 }
@@ -66,11 +66,11 @@ static void test_view_creation(void) {
 static void test_compare_view(void) {
   str_view_t nil = {NULL, 0};
 
-  assert(compare_view(STR_VIEW("app"), view_str("app", 5)) == 0);
-  assert(compare_view(nil, STR_VIEW("")) == 0);
-  assert(compare_view(STR_VIEW("app"), STR_VIEW("apple")) == -1);
-  assert(compare_view(STR_VIEW("apple"), STR_VIEW("app")) == 1);
-  assert(compare_view(STR_VIEW("\x7F"), STR_VIEW("\x80")) == -1);
+  assert(compare_views(STR_VIEW("app"), view_from_str("app", 5)) == 0);
+  assert(compare_views(nil, STR_VIEW("")) == 0);
+  assert(compare_views(STR_VIEW("app"), STR_VIEW("apple")) == -1);
+  assert(compare_views(STR_VIEW("apple"), STR_VIEW("app")) == 1);
+  assert(compare_views(STR_VIEW("\x7F"), STR_VIEW("\x80")) == -1);
 }
 
 // ============================================================================
@@ -161,7 +161,7 @@ static void test_buf_append(void) {
   assert(memcmp(buf.data, "abc", 3) == 0);
 
   // Overlapping self-append (memmove safety)
-  assert(buf_append(&buf, view_buf(&buf)));
+  assert(buf_append(&buf, view_from_buf(&buf)));
   assert(buf.len == 6);
   assert(memcmp(buf.data, "abcabc", 6) == 0);
 
