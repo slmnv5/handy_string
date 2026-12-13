@@ -104,16 +104,16 @@ void view_print(str_view_t s) {
     return;
   }
   size_t show = s.len < 32 ? s.len : 32;
-  printf("\"%.*s%s\" (len=%zu)\n", (int)show, s.data, s.len > show ? "..." : "", s.len);
+  printf("\"%.*s%s\" (len=%zu)", (int)show, s.data, s.len > show ? "..." : "", s.len);
 }
 
 void buf_print(str_buf_t b) {
   if (b.data == NULL || b.len == 0) {
-    printf("<empty> (cap=%zu)\n", b.capacity);
+    printf("<empty> (cap=%zu)", b.capacity);
     return;
   }
   size_t show = b.len < 32 ? b.len : 32;
-  printf("\"%.*s%s\" (len=%zu, cap=%zu)\n", (int)show, b.data, b.len > show ? "..." : "", b.len,
+  printf("\"%.*s%s\" (len=%zu, cap=%zu)", (int)show, b.data, b.len > show ? "..." : "", b.len,
          b.capacity);
 }
 
