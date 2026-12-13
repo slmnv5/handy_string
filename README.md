@@ -77,21 +77,21 @@ static void test_demo(void) {
 
 ### Views (`str_view_t` — Read-Only Slices)
 
-* `view_str(s, max_len)` — Returns a view referencing a null-terminated C string `s`, scanning for `\0` up to `max_len` bytes.
-* `view_buf(buf)` — Returns a view referencing the active contents of `buf`.
-* `compare_view(a, b)` — Compares two views; returns `-1`, `0`, or `1`.
-* `view_find(haystack, needle)` — Returns the first occurrence of `needle` inside `haystack`. Returns an empty view (`{NULL, 0}`) if not found.
-* `view_between(s, m1, m2)` — Returns the slice from view `s` strictly between markers `m1` and `m2`. Returns an empty view (`{NULL, 0}`) if not found.
-* `view_strip(s)` — Returns a trimmed sub-slice of `s` with leading and trailing whitespace removed.
-* `view_array_fill(arr, arr_size, input, delim)` — Splits view `input` by view `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid arguments or array overflow.
+* `str_view_t view_str(s, max_len)` — Returns a view referencing a null-terminated C string `s`, scanning for `\0` up to `max_len` bytes.
+* `str_view_t view_buf(buf)` — Returns a view referencing the active contents of `buf`.
+* `int compare_view(a, b)` — Compares two views; returns `-1`, `0`, or `1`.
+* `str_view_t view_find(haystack, needle)` — Returns the first occurrence of `needle` inside `haystack`. Returns an empty view (`{NULL, 0}`) if not found.
+* `str_view_t view_between(s, m1, m2)` — Returns the slice from view `s` strictly between markers `m1` and `m2`. Returns an empty view (`{NULL, 0}`) if not found.
+* `str_view_t view_strip(s)` — Returns a trimmed sub-slice of `s` with leading and trailing whitespace removed.
+* `int view_array_fill(arr, arr_size, input, delim)` — Splits view `input` by view `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid arguments or array overflow.
 
 ### Buffers (`str_buf_t` — Mutable, Non-Null-Terminated)
 
-* `buf_append(buf, s)` — Appends view `s` to `buf`. Returns `false` on invalid arguments or buffer overflow.
-* `buf_to_upper(buf)` — Converts `buf` to ASCII uppercase in place.
-* `buf_to_lower(buf)` — Converts `buf` to ASCII lowercase in place.
+* `bool buf_append(buf, s)` — Appends view `s` to `buf`. Returns `false` on invalid arguments or buffer overflow.
+* `void buf_to_upper(buf)` — Converts `buf` to ASCII uppercase in place.
+* `void buf_to_lower(buf)` — Converts `buf` to ASCII lowercase in place.
 
-### Using with the C Standard Library
+## Using with the C Standard Library
 
 Because `str_view_t` and `str_buf_t` are not null-terminated, keep these rules in mind when interacting with standard C functions:
 

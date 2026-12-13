@@ -189,9 +189,7 @@ void buf_to_lower(str_buf_t *buf) {
 }
 
 str_view_t view_strip(str_view_t s) {
-
   if (!s.len) return s;
-
   while (s.len > 0 && isspace((unsigned char)*s.data)) {
     s.data++;
     s.len--;
@@ -203,36 +201,27 @@ str_view_t view_strip(str_view_t s) {
 }
 
 bool buf_append(str_buf_t *buf, const str_view_t s) {
-
   if (!buf) {
     return false;
   }
-
   if (!buf->data || !buf->capacity) {
     return false;
   }
-
   if (!s.len) {
     return true;
   }
-
-  size_t available = buf->capacity - buf->len;
-  if (s.len > available) {
+  if (s.len > buf->capacity - buf->len) {
     return false;
   }
-
   memmove(buf->data + buf->len, s.data, s.len);
   buf->len += s.len;
-
   return true;
 }
 
 int view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_view_t delim) {
-
   if (!arr || arr_size == 0) {
     return -1;
   }
-
   if (input.len == 0) {
     return 0;
   }
@@ -259,15 +248,12 @@ int view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_vie
       arr[count++] = remaining;
       break;
     }
-
     str_view_t chunk = {.data = remaining.data, .len = (size_t)(found.data - remaining.data)};
     arr[count++] = chunk;
-
     size_t consumed = chunk.len + delim.len;
     remaining.data += consumed;
     remaining.len -= consumed;
   }
-
   return count;
 }
 
