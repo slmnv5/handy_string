@@ -77,7 +77,7 @@ static void test_demo(void) {
 
 ### Views (`str_view_t` — Read-Only Slices)
 
-* ``view_str(s, max_len)` — Returns a view referencing a null-terminated C string `s`, scanning for `\0` up to `max_len` bytes.
+* `view_str(s, max_len)` — Returns a view referencing a null-terminated C string `s`, scanning for `\0` up to `max_len` bytes.
 * `view_buf(buf)` — Returns a view referencing the active contents of `buf`.
 * `compare_view(a, b)` — Compares two views; returns `-1`, `0`, or `1`.
 * `view_find(haystack, needle)` — Returns the first occurrence of `needle` inside `haystack`. Returns an empty view (`{NULL, 0}`) if not found.
