@@ -34,9 +34,9 @@ typedef struct {
 #define STR_BUF(size) ((str_buf_t){.data = (char[(size)]){0}, .len = 0, .capacity = (size)})
 
 // print view with prefix
-void str_view_print(const char *prefix, str_view_t s);
+void view_print(const char *prefix, str_view_t s);
 // print buffer with prefix
-void str_buf_print(const char *prefix, str_buf_t b);
+void buf_print(const char *prefix, str_buf_t b);
 
 /**
  * Creates a str_view_t from a null-terminated C-string.
@@ -98,7 +98,7 @@ int view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_vie
     assert((b)->len <= (b)->capacity);                                                             \
   } while (0)
 
-void str_view_print(const char *prefix, str_view_t s) {
+void view_print(const char *prefix, str_view_t s) {
   const char *p = prefix ? prefix : "";
   if (s.data == NULL || s.len == 0) {
     printf("%s<empty>\n", p);
@@ -108,7 +108,7 @@ void str_view_print(const char *prefix, str_view_t s) {
   printf("%s\"%.*s%s\" (len=%zu)\n", p, (int)show, s.data, s.len > show ? "..." : "", s.len);
 }
 
-void str_buf_print(const char *prefix, str_buf_t b) {
+void buf_print(const char *prefix, str_buf_t b) {
   const char *p = prefix ? prefix : "";
   if (b.data == NULL || b.len == 0) {
     printf("%s<empty> (cap=%zu)\n", p, b.capacity);
