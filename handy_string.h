@@ -35,12 +35,12 @@ typedef struct {
 /**
  * Creates a null-terminated C-string from str_view_t.
  */
-void view_to_str(str_view_t s);
+const char *view_to_str(str_view_t s);
 
 /**
  * Creates a null-terminated C-string from str_buf_t.
  */
-void buf_to_str(str_buf_t b);
+const char *buf_to_str(str_buf_t b);
 
 /**
  * Creates a str_view_t from a null-terminated C-string.
@@ -94,14 +94,12 @@ int view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_vie
 
 #ifdef HANDY_STRING_IMPLEMENTATION
 
-void view_print(str_view_t s) {
-  if (s.data == NULL || s.len == 0) {
-    printf("<empty>");
-    return;
+const char *view_to_str(str_view_t s) {
+  str_buf_t buf = STR_BUF(s.len + 1);
+  buf_append(&buf, s);
+  buf.data[buf.len] = '\0';
+  return buf.data;
   }
-  size_t show = s.len < 32 ? s.len : 32;
-  printf("\"%.*s%s\" (len=%zu)", (int)show, s.data, s.len > show ? "..." : "", s.len);
-}
 
 void buf_print(str_buf_t b) {
   if (b.data == NULL || b.len == 0) {
