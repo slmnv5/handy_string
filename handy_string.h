@@ -4,8 +4,8 @@
 #include <assert.h>
 #include <ctype.h>
 #include <stdbool.h>
-#include <string.h>
 #include <stdio.h>
+#include <string.h>
 
 /**
  * A read-only reference to a string slice.
@@ -33,10 +33,10 @@ typedef struct {
 // Helper macro for creating string buffers from size. Exists only locally!
 #define STR_BUF(size) ((str_buf_t){.data = (char[(size)]){0}, .len = 0, .capacity = (size)})
 
-// print view with prefix
-void view_print(const char *prefix, str_view_t s);
-// print buffer with prefix
-void buf_print(const char *prefix, str_buf_t b);
+// print view, no new line
+void view_print(str_view_t s);
+// print buffer, no new line
+void buf_print(str_buf_t b);
 
 /**
  * Creates a str_view_t from a null-terminated C-string.
@@ -98,25 +98,23 @@ int view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_vie
     assert((b)->len <= (b)->capacity);                                                             \
   } while (0)
 
-void view_print(const char *prefix, str_view_t s) {
-  const char *p = prefix ? prefix : "";
+void view_print(str_view_t s) {
   if (s.data == NULL || s.len == 0) {
-    printf("%s<empty>\n", p);
+    printf("<empty>");
     return;
   }
   size_t show = s.len < 32 ? s.len : 32;
-  printf("%s\"%.*s%s\" (len=%zu)\n", p, (int)show, s.data, s.len > show ? "..." : "", s.len);
+  printf("\"%.*s%s\" (len=%zu)\n", (int)show, s.data, s.len > show ? "..." : "", s.len);
 }
 
-void buf_print(const char *prefix, str_buf_t b) {
-  const char *p = prefix ? prefix : "";
+void buf_print(str_buf_t b) {
   if (b.data == NULL || b.len == 0) {
-    printf("%s<empty> (cap=%zu)\n", p, b.capacity);
+    printf("<empty> (cap=%zu)\n", b.capacity);
     return;
   }
   size_t show = b.len < 32 ? b.len : 32;
-  printf("%s\"%.*s%s\" (len=%zu, cap=%zu)\n", p, (int)show, b.data, b.len > show ? "..." : "",
-         b.len, b.capacity);
+  printf("\"%.*s%s\" (len=%zu, cap=%zu)\n", (int)show, b.data, b.len > show ? "..." : "", b.len,
+         b.capacity);
 }
 
 str_view_t view_str(const char *str, size_t max_len) {
