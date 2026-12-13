@@ -1,7 +1,6 @@
 #ifndef HANDY_STRING_H
 #define HANDY_STRING_H
 
- 
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
