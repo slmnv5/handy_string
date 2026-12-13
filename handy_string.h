@@ -95,20 +95,24 @@ int view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_vie
 #ifdef HANDY_STRING_IMPLEMENTATION
 
 const char *view_to_str(str_view_t s) {
+  if (!s.data || s.len == 0) {
+    return "";
+  }
   str_buf_t buf = STR_BUF(s.len + 1);
   buf_append(&buf, s);
   buf.data[buf.len] = '\0';
   return buf.data;
-  }
+}
 
-const char* buf_to_str(str_buf_t b) {
+const char *buf_to_str(str_buf_t b) {
+  if (!b.data || b.len == 0) {
+    return "";
+  }
   str_buf_t buf = STR_BUF(b.len + 1);
   buf_append(&buf, view_from_buf(&b));
   buf.data[buf.len] = '\0';
   return buf.data;
-} 
-  
-
+}
 
 str_view_t view_from_str(const char *str, size_t max_len) {
   if (!str) return (str_view_t){.data = NULL, .len = 0};
@@ -120,12 +124,11 @@ str_view_t view_from_str(const char *str, size_t max_len) {
 }
 
 str_view_t view_from_buf(const str_buf_t *buf) {
-  if (!buf) return (str_view_t){.data = NULL, .len = 0};
+  if (!buf || !buf->data || buf->len == 0) return (str_view_t){.data = NULL, .len = 0};
   return (str_view_t){.data = buf->data, .len = buf->len};
 }
 
 int compare_views(str_view_t a, str_view_t b) {
-
   size_t min_len = (a.len < b.len) ? a.len : b.len;
   if (min_len > 0) {
     int cmp = memcmp(a.data, b.data, min_len);
