@@ -32,6 +32,11 @@ typedef struct {
 // Helper macro for creating string buffers from size. Exists only locally!
 #define STR_BUF(size) ((str_buf_t){.data = (char[(size)]){0}, .len = 0, .capacity = (size)})
 
+// print view with prefix
+void str_view_print(const char *prefix, str_view_t s);
+// print buffer with prefix
+void str_buf_print(const char *prefix, str_buf_t b);
+
 /**
  * Creates a str_view_t from a null-terminated C-string.
  * Scans for '\0', but reads no more than max_len bytes.
@@ -91,6 +96,27 @@ int view_array_fill(str_view_t arr[], size_t arr_size, str_view_t input, str_vie
     assert((b)->data != NULL || (b)->len == 0);                                                    \
     assert((b)->len <= (b)->capacity);                                                             \
   } while (0)
+
+void str_view_print(const char *prefix, str_view_t s) {
+  const char *p = prefix ? prefix : "";
+  if (s.data == NULL || s.len == 0) {
+    printf("%s<empty>\n", p);
+    return;
+  }
+  size_t show = s.len < 32 ? s.len : 32;
+  printf("%s\"%.*s%s\" (len=%zu)\n", p, (int)show, s.data, s.len > show ? "..." : "", s.len);
+}
+
+void str_buf_print(const char *prefix, str_buf_t b) {
+  const char *p = prefix ? prefix : "";
+  if (b.data == NULL || b.len == 0) {
+    printf("%s<empty> (cap=%zu)\n", p, b.capacity);
+    return;
+  }
+  size_t show = b.len < 32 ? b.len : 32;
+  printf("%s\"%.*s%s\" (len=%zu, cap=%zu)\n", p, (int)show, b.data, b.len > show ? "..." : "",
+         b.len, b.capacity);
+}
 
 str_view_t view_str(const char *str, size_t max_len) {
   if (!str) return (str_view_t){.data = NULL, .len = 0};
