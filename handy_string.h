@@ -130,7 +130,7 @@ str_view_t view_from_str(const char *str, size_t max_len) {
 }
 
 str_view_t view_from_buf(const str_buf_t *buf) {
-  if (!is_valid_buf(buf) || buf->len == 0) {
+  if (!is_valid_buf(buf)) {
     return ZERO_VIEW;
   }
   return (str_view_t){.data = buf->data, .len = buf->len};
