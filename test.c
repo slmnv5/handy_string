@@ -88,7 +88,7 @@ static void test_view_find(void) {
   assert(view_find(haystack, haystack).data == haystack.data);
   assert(view_find(haystack, STR_VIEW("ababab")).len == 0);
   assert(view_find(haystack, STR_VIEW("")).len == 0);
-  assert(view_find(nil, STR_VIEW("a")).data == NULL);
+  assert(view_find(nil, STR_VIEW("a")).len == 0);
 }
 
 static void test_view_between(void) {
@@ -101,9 +101,9 @@ static void test_view_between(void) {
   assert(v.data != NULL);
   assert(v.len == 0);
 
-  // Reversed or missing markers return NULL
-  assert(view_between(STR_VIEW("]a["), STR_VIEW("["), STR_VIEW("]")).data == NULL);
-  assert(view_between(STR_VIEW("[abc"), STR_VIEW("["), STR_VIEW("]")).data == NULL);
+  // Reversed or missing markers return ZERO_VIEW
+  assert(view_between(STR_VIEW("]a["), STR_VIEW("["), STR_VIEW("]")).len == 0);
+  assert(view_between(STR_VIEW("[abc"), STR_VIEW("["), STR_VIEW("]")).len == 0);
 }
 
 static void test_view_strip(void) {
