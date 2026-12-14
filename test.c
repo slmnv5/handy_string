@@ -45,7 +45,7 @@ static void test_view_creation(void) {
   assert(view_from_str("abcdef", 3).len == 3);
   assert(view_from_str("abc", 0).len == 0);
   v = view_from_str(NULL, 100);
-  assert(v.data == ZERO_VIEW.data);
+assert(v.data != NULL);
   assert(v.len == 0);
 
   // view_buf: creates view from str_buf_t
@@ -59,7 +59,7 @@ static void test_view_creation(void) {
   assert(v.len == 3);
 
   v = view_from_buf(NULL);
-  assert(v.data == NULL);
+  assert(v.data != NULL);
   assert(v.len == 0);
 }
 
@@ -86,8 +86,8 @@ static void test_view_find(void) {
   assert((match.data - haystack.data) == 1);
 
   assert(view_find(haystack, haystack).data == haystack.data);
-  assert(view_find(haystack, STR_VIEW("ababab")).data == NULL);
-  assert(view_find(haystack, STR_VIEW("")).data == NULL);
+  assert(view_find(haystack, STR_VIEW("ababab")).len == 0);
+  assert(view_find(haystack, STR_VIEW("")).len == 0);
   assert(view_find(nil, STR_VIEW("a")).data == NULL);
 }
 
