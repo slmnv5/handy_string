@@ -74,16 +74,17 @@ static void test_demo(void) {
 
 * `STR_VIEW(literal)` — Wraps a string literal in a `str_view_t`.
 * `STR_BUF(size)` — Creates and zeroes a stack-allocated `str_buf_t` of capacity `size`.
+* `ZERO_VIW` - Empty view to avoid NULL data pointer, returned on invalid or empty input
 
 ### Views (`str_view_t` — Read-Only Slices)
 
-* `str_view_t view_str(s, max_len)` — Returns a view referencing a null-terminated C string `s`, scanning for `\0` up to `max_len` bytes.
-* `str_view_t view_buf(buf)` — Returns a view referencing the active contents of `buf`.
+* `str_view_t view_from_str(s, max_len)` — Returns a view referencing a null-terminated C string `s`, scanning for `\0` up to `max_len` bytes.
+* `str_view_t view_from_buf(buf)` — Returns a view referencing the active contents of `buf`.
 * `int compare_view(a, b)` — Compares two views; returns `-1`, `0`, or `1`.
-* `str_view_t view_find(haystack, needle)` — Returns the first occurrence of `needle` inside `haystack`. Returns an empty view (`{NULL, 0}`) if not found.
-* `str_view_t view_between(s, m1, m2)` — Returns the slice from view `s` strictly between markers `m1` and `m2`. Returns an empty view (`{NULL, 0}`) if not found.
-* `str_view_t view_strip(s)` — Returns a trimmed sub-slice of `s` with leading and trailing whitespace removed.
-* `int view_array_fill(arr, arr_size, input, delim)` — Splits view `input` by view `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid arguments or array overflow.
+* `str_view_t view_find(haystack, needle)` — Returns the first occurrence of `needle` inside `haystack`. Returns an ZERO_VIEW if not found.
+* `str_view_t view_between(s, m1, m2)` — Returns the slice from view `s` strictly between markers `m1` and `m2`. Returns ZERO_VIEW if not found.
+* `str_view_t view_strip(s)` — Returns parameter `s` with leading and trailing whitespace removed.
+* `int view_array_fill(arr, arr_size, input, delim)` — Splits view `input` by view `delim` into `arr`. Returns the token count (`0` on empty input), or `-1` on invalid input or array overflow.
 
 ### Buffers (`str_buf_t` — Mutable, Non-Null-Terminated)
 

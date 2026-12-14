@@ -30,10 +30,10 @@ typedef struct {
 
 // Helper macro for creating string views from literals
 #define STR_VIEW(literal) ((str_view_t){.data = ("" literal ""), .len = sizeof(literal) - 1})
-// Canonical empty view (never has a NULL data pointer)
-#define ZERO_VIEW STR_VIEW("")
 // Helper macro for creating string buffers from size. Exists only locally!
 #define STR_BUF(size) ((str_buf_t){.data = (char[(size)]){0}, .len = 0, .capacity = (size)})
+// Empty view to avoid NULL data pointer, returned when input is incorrect or empty
+#define ZERO_VIEW STR_VIEW("")
 
 /**
  * Creates a str_view_t from a null-terminated C-string.
