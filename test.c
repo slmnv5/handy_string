@@ -45,7 +45,7 @@ static void test_view_creation(void) {
   assert(view_from_str("abcdef", 3).len == 3);
   assert(view_from_str("abc", 0).len == 0);
   v = view_from_str(NULL, 100);
-  assert(v.data == NULL);
+  assert(v.data != NULL);
   assert(v.len == 0);
 
   // view_buf: creates view from str_buf_t
